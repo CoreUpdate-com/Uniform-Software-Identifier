@@ -1,0 +1,84 @@
+# Daily update of the dictionary, with no server anywhere.
+#
+# The dictionary is append-only: each run starts from the previous one (kept as
+# an asset of the "dictionary" release), reads the public sources again, and
+# publishes the result:
+#   - the release "dictionary": the full SQLite base (compressed, in parts of
+#     less than 2 GB), the CPE -> USI conversion table, the product list;
+#   - GitHub Pages: the search site and its hashed JSON files ("usi export"),
+#     deployed from this job, never committed, so the history of the
+#     repository does not grow with the data.
+# Only public sources are read; nothing private is involved.
+#
+# Repository settings: Pages > Source = "GitHub Actions".
+name: daily dictionary
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: dictionary
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - run: pip install -e .[dev]
+      - run: pytest -q
+      - name: Restore the previous dictionary
+        run: |
+          mkdir -p out
+          if gh release download dictionary --pattern 'usi.sqlite.zst.*' --dir out; then
+            cat out/usi.sqlite.zst.* | zstd -d -o out/usi.sqlite
+            rm out/usi.sqlite.zst.*
+          else
+            echo "No previous dictionary: starting from an empty one."
+          fi
+      - name: Synchronise
+        # A source that fails today is skipped and listed in stats.json (meta.last_failures);
+        # the dictionary keeps what earlier runs read from it.
+        run: usi sync --db out/usi.sqlite --cache out/cache
+      - name: Export the static site and the release files
+        run: |
+          usi export --db out/usi.sqlite --site out/site --release out/release
+          # GitHub Pages serves at most 1 GB: stop here rather than deploy a site it will refuse.
+          size=$(du -sb out/site | cut -f1)
+          echo "static site: $size bytes"
+          if [ "$size" -ge 950000000 ]; then echo "::error::static site of $size bytes, too close to the 1 GB limit of GitHub Pages"; exit 1; fi
+      - name: Publish the release
+        run: |
+          usi stats --db out/usi.sqlite > out/release/stats.json
+          sqlite3 out/usi.sqlite "PRAGMA wal_checkpoint(TRUNCATE);" || true
+          # Release assets are limited to 2 GB each: compress, then cut into parts.
+          zstd -T0 -10 out/usi.sqlite -o out/usi.sqlite.zst
+          split -b 1900m -d out/usi.sqlite.zst out/release/usi.sqlite.zst.
+          gh release view dictionary >/dev/null 2>&1 || gh release create dictionary --title "Dictionary" \
+            --notes "Updated every day. cpe-usi.tsv.gz: every NVD CPE name and its USI. Full base: join the parts, then zstd -d usi.sqlite.zst"
+          # Remove yesterday's parts first: a leftover part would be joined to today's and corrupt the base.
+          gh release view dictionary --json assets --jq '.assets[].name' | { grep '^usi\.sqlite\.zst\.' || true; } | while read -r name; do
+            gh release delete-asset dictionary "$name" --yes
+          done
+          gh release upload dictionary out/release/* --clobber
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out/site
+      - id: deploy
+        uses: actions/deploy-pages@v4
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}

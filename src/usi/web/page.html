@@ -1,0 +1,1094 @@
+<title>USI — Uniform Software Identifier</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+  /* Layout: a sticky bar, then the search tool as the opening act; below it, the identifier taken apart
+     field by field, each field keeping one colour everywhere on the page. */
+  :root {
+    --bg:#f4f7f7; --panel:#ffffff; --ink:#14212b; --soft:#586876; --line:#d3dce1; --accent:#0f6e8c; --wash:#e3eff3;
+    --f-type:#7d45b3; --f-ns:#1b7a4c; --f-rel:#a85c06; --f-name:#0f6e8c; --f-ver:#b13446;
+    --sans:"IBM Plex Sans", system-ui, "Segoe UI", sans-serif; --mono:"IBM Plex Mono", ui-monospace, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+    --bg:#10161b; --panel:#18212a; --ink:#e8eef2; --soft:#9aabb8; --line:#2c3a46; --accent:#5cc1dc; --wash:#17303a;
+    --f-type:#c39bea; --f-ns:#6fd3a0; --f-rel:#f0b25c; --f-name:#5cc1dc; --f-ver:#f08a98; color-scheme: dark } }
+  :root[data-theme="dark"] {
+    --bg:#10161b; --panel:#18212a; --ink:#e8eef2; --soft:#9aabb8; --line:#2c3a46; --accent:#5cc1dc; --wash:#17303a;
+    --f-type:#c39bea; --f-ns:#6fd3a0; --f-rel:#f0b25c; --f-name:#5cc1dc; --f-ver:#f08a98; color-scheme: dark }
+  * { box-sizing: border-box; }
+  body { background:var(--bg); color:var(--ink); font:16px/1.5 var(--sans); }
+  body::before { content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top, 0px); z-index:10; background:var(--panel); }
+  .wrap { max-width:1080px; margin:0 auto; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); }
+  header.bar { position:sticky; top:env(safe-area-inset-top, 0px); z-index:9; background:var(--panel); border-bottom:1px solid var(--line); }
+  header.bar .wrap { display:flex; align-items:center; gap:18px; flex-wrap:wrap; padding-block:10px; }
+  .brand { font:600 18px var(--mono); letter-spacing:.02em; color:var(--ink); text-decoration:none; }
+  .brand span { color:var(--accent); }
+  .brand small { font:500 13px var(--sans, system-ui); color:var(--soft); letter-spacing:0; margin-left:10px; }
+  @media (max-width:560px) { .brand small { display:none; } }
+  nav { display:flex; gap:16px; flex-wrap:wrap; flex:1; }
+  nav a { color:var(--soft); text-decoration:none; font-size:15px; }
+  nav a:hover { color:var(--ink); }
+  .lang { display:flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
+  .lang button { border:0; background:transparent; color:var(--soft); padding:5px 10px; font:500 13px var(--sans); cursor:pointer; }
+  .lang button[aria-pressed="true"] { background:var(--accent); color:var(--panel); }
+  /* A section reached from the menu stops below the sticky bar, whose height is measured by the script. */
+  main section { padding-block:34px; border-bottom:1px solid var(--line); scroll-margin-top:calc(var(--bar, 56px) + env(safe-area-inset-top, 0px)); }
+  h1 { font:600 clamp(24px, 4vw, 34px)/1.15 var(--sans); margin:0 0 8px; text-wrap:balance; }
+  h2 { font:600 21px/1.25 var(--sans); margin:0 0 6px; text-wrap:balance; }
+  p { margin:0 0 12px; max-width:68ch; }
+  .lead { color:var(--soft); }
+  input, select, button { font:inherit; color:inherit; }
+  :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+  #q { width:100%; padding:13px 15px; border:1px solid var(--line); border-radius:8px; background:var(--panel); font-size:17px; margin-top:8px; }
+  .tries { display:flex; gap:8px; flex-wrap:wrap; margin-top:10px; align-items:center; color:var(--soft); font-size:14px; }
+  .tries span { display:flex; gap:8px; flex-wrap:wrap; }
+  .tries button, .btn { border:1px solid var(--line); background:var(--panel); border-radius:6px; padding:4px 10px; cursor:pointer; font-size:14px; }
+  .tries button:hover, .btn:hover { border-color:var(--accent); }
+  .btn.primary { border-color:var(--accent); color:var(--accent); font-weight:500; }
+  .demo { margin-top:12px; padding:8px 12px; background:var(--wash); border-radius:6px; font-size:14px; }
+  .cols { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; margin-top:18px; align-items:start; }
+  @media (max-width:800px) { .cols { grid-template-columns:minmax(0,1fr); } }
+  .panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; min-width:0; }
+  .panel > h3 { font:600 12.5px var(--sans); letter-spacing:.07em; text-transform:uppercase; color:var(--soft); margin:0; padding:10px 14px; border-bottom:1px solid var(--line); }
+  ul { list-style:none; margin:0; padding:0; }
+  li.res { padding:11px 14px; border-bottom:1px solid var(--line); cursor:pointer; }
+  li.res:last-child { border-bottom:0; }
+  li.res:hover, li.res.on { background:var(--wash); }
+  .title { font-weight:600; }
+  .tag { font-size:12px; padding:1px 7px; border:1px solid var(--line); border-radius:10px; color:var(--soft); margin-left:6px; white-space:nowrap; }
+  code, .id { font:14px/1.45 var(--mono); overflow-wrap:anywhere; }
+  .id .sep { color:var(--soft); } .id .t { color:var(--f-type); } .id .n { color:var(--f-ns); } .id .r { color:var(--f-rel); }
+  .id .m { color:var(--f-name); font-weight:500; } .id .v { color:var(--f-ver); } .id .q { color:var(--soft); }
+  .detail, .hint { color:var(--soft); font-size:14px; }
+  .via { color:var(--accent); font-size:14px; font-weight:500; }
+  .empty { padding:14px; color:var(--soft); }
+  .blk { padding:12px 14px; border-bottom:1px solid var(--line); display:grid; gap:6px; }
+  .blk .id { font-size:15.5px; }
+  .lbl { font-size:13px; color:var(--soft); }
+  .row { display:flex; gap:8px; flex-wrap:wrap; align-items:center; }
+  .row input, .row select { flex:1 1 150px; min-width:0; padding:8px 10px; border:1px solid var(--line); border-radius:6px; background:var(--bg); }
+  .versions { max-height:420px; overflow:auto; }
+  .versions h4 { font:500 13px var(--sans); margin:0; padding:7px 14px; background:var(--bg); color:var(--soft); position:sticky; top:0; }
+  .v-line { display:flex; justify-content:space-between; gap:10px; padding:6px 14px; cursor:pointer; border-bottom:1px solid var(--line); }
+  .v-line:hover, .v-line.on { background:var(--wash); }
+  .src { color:var(--soft); font-size:13px; white-space:nowrap; }
+  .ok { color:var(--f-ns); font-size:14px; }
+  code.cpe { display:block; font-size:13px; }
+  a.jump { display:block; text-decoration:none; font-size:13.5px; padding:2px 0; } a.jump:hover { text-decoration:underline; }
+  .lbl.strong { font-weight:600; color:var(--ink); text-transform:uppercase; letter-spacing:.06em; font-size:12px; }
+  .blk:empty { display:none; }
+  .versions + .blk { border-top:1px solid var(--line); border-bottom:0; }
+  /* The identifier taken apart. */
+  .anatomy { display:grid; grid-template-columns:repeat(5, minmax(0,1fr)); gap:10px; margin:18px 0; }
+  @media (max-width:800px) { .anatomy { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+  .part { background:var(--panel); border:1px solid var(--line); border-top:3px solid var(--c); border-radius:6px; padding:10px 12px; min-width:0; }
+  .part b { display:block; font:500 14px var(--mono); color:var(--c); }
+  .part span { font-size:14px; color:var(--soft); }
+  .big { font:500 clamp(15px, 2.6vw, 21px)/1.5 var(--mono); background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px 16px; overflow-x:auto; white-space:nowrap; }
+  table { border-collapse:collapse; width:100%; font-size:15px; }
+  th, td { text-align:left; padding:8px 12px 8px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font:600 12.5px var(--sans); letter-spacing:.06em; text-transform:uppercase; color:var(--soft); }
+  .scroll { overflow-x:auto; }
+  .notation { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:16px; margin-top:14px; display:grid; gap:8px; }
+  .n-head { display:flex; gap:12px; align-items:baseline; flex-wrap:wrap; }
+  .n-head h3 { margin:0; font:600 18px var(--sans); } .n-head code { color:var(--soft); font-size:13px; }
+  .notation p { margin:0; }
+  .cases { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:10px; }
+  @media (max-width:800px) { .cases { grid-template-columns:minmax(0,1fr); } }
+  .case { border:1px solid var(--line); border-radius:6px; padding:10px 12px; display:grid; gap:4px; align-content:start; min-width:0; background:var(--bg); }
+  .case b { font-weight:600; font-size:15px; } .case code { font-size:12.5px; color:var(--f-ver); } .case .id { font-size:12.5px; }
+  .case .why { font-size:14px; color:var(--soft); }
+  .case .fix { border-top:1px dashed var(--line); margin-top:6px; padding-top:8px; display:grid; gap:4px; min-width:0; }
+  .case .fix .lbl { font-size:12px; text-transform:uppercase; letter-spacing:.06em; }
+  #words .card { display:grid; gap:8px; align-content:start; } #words .card p { margin:0; }
+  ul.plain { list-style:disc; padding-left:20px; display:grid; gap:6px; font-size:15px; }
+  .two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; margin-top:14px; }
+  @media (max-width:800px) { .two { grid-template-columns:minmax(0,1fr); } }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:14px 16px; min-width:0; }
+  .card h3 { margin:0 0 6px; font:600 16px var(--sans); }
+  .card p { font-size:15px; }
+  footer .wrap { padding-block:22px; color:var(--soft); font-size:14px; display:flex; gap:16px; flex-wrap:wrap; justify-content:space-between; }
+  footer a { color:var(--accent); }
+  @media (prefers-reduced-motion: no-preference) { li.res, .v-line { transition:background .12s; } }
+</style>
+
+<header class="bar"><div class="wrap">
+  <a class="brand" href="#search">usi<span>:</span><small>Uniform Software Identifier</small></a>
+  <nav>
+    <a href="#search" data-t="navSearch"></a><a href="#format" data-t="navFormat"></a>
+    <a href="#names" data-t="navNames"></a><a href="#sources" data-t="navSources"></a><a href="#about" data-t="navAbout"></a>
+  </nav>
+  <div class="lang" role="group" aria-label="Language">
+    <button type="button" id="lang-en" data-lang="en">EN</button><button type="button" id="lang-fr" data-lang="fr">FR</button>
+  </div>
+</div></header>
+
+<main>
+  <section id="search"><div class="wrap">
+    <h1 data-t="h1"></h1>
+    <p class="lead" data-t="lead"></p>
+    <p class="lbl" data-t="leadDef"></p>
+    <input id="q" type="search" autocomplete="off" spellcheck="false">
+    <div class="tries"><b data-t="try"></b><span id="tries"></span></div>
+    <div class="demo" id="demo" hidden data-t="demo"></div>
+    <div class="cols">
+      <div class="panel"><h3 data-t="results"></h3><ul id="results"></ul></div>
+      <div class="panel"><h3 data-t="identifier"></h3><div id="side"></div></div>
+    </div>
+  </div></section>
+
+  <section id="format"><div class="wrap">
+    <h2 data-t="fmtTitle"></h2>
+    <p class="lead" data-t="fmtLead"></p>
+    <div class="big id" id="anatomy-id"></div>
+    <div class="anatomy">
+      <div class="part" style="--c:var(--f-type)"><b>type</b><span data-t="pType"></span></div>
+      <div class="part" style="--c:var(--f-ns)"><b>namespace</b><span data-t="pNs"></span></div>
+      <div class="part" style="--c:var(--f-rel)"><b>release</b><span data-t="pRel"></span></div>
+      <div class="part" style="--c:var(--f-name)"><b>name</b><span data-t="pName"></span></div>
+      <div class="part" style="--c:var(--f-ver)"><b>version</b><span data-t="pVer"></span></div>
+    </div>
+    <div class="scroll"><table>
+      <thead><tr><th data-t="thWhat"></th><th data-t="thId"></th></tr></thead>
+      <tbody id="examples"></tbody>
+    </table></div>
+    <p class="hint" data-t="marks" style="margin-top:12px"></p>
+  </div></section>
+
+  <section id="names"><div class="wrap">
+    <h2 data-t="namesTitle"></h2>
+    <p class="lead" data-t="namesLead"></p>
+    <div class="two">
+      <div class="card"><h3 data-t="synTitle"></h3><p data-t="synText"></p><div class="id" id="syn-id"></div></div>
+      <div class="card"><h3 data-t="brTitle"></h3><p data-t="brText"></p><div class="id" id="br-id"></div></div>
+    </div>
+  </div></section>
+
+  <section id="sources"><div class="wrap">
+    <h2 data-t="srcTitle"></h2>
+    <p class="lead" data-t="srcLead"></p>
+    <p id="stats" class="hint"></p>
+  </div></section>
+
+  <section id="about"><div class="wrap">
+    <h2 data-t="aboutTitle"></h2>
+    <p class="lead" data-t="aboutLead"></p>
+    <p data-t="wordsLead" style="margin-top:14px"></p>
+    <div class="two" id="words"></div>
+    <div id="notations"></div>
+    <div id="only"></div>
+    <div id="limits"></div>
+  </div></section>
+</main>
+
+<footer><div class="wrap">
+  <span><span data-t="foot"></span> <span data-t="by"></span> <a href="https://coreupdate.com" rel="noopener">CoreUpdate</a>.</span>
+  <a href="https://github.com/CoreUpdate-com/Uniform-Software-Identifier">GitHub</a>
+</div></footer>
+
+<script>
+const T = {
+  en: {
+    navSearch:"Search", navFormat:"Format", navNames:"Names", navSources:"Sources",
+    h1:"Find the identifier of any software", lead:"Type a product or package name the way you would say it, or paste a CPE name, a Package URL or a USI. Pick an answer, then a version.",
+    leadDef:"A product is software as its publisher releases it; a package is what a distribution builds from it and installs. USI is a draft.",
+    placeholder:"firefox, adobe reader, ethereal… or cpe:2.3:…, pkg:…, usi:…", try:"Try", results:"Answers", identifier:"Identifier",
+    hint:"Type a name above, or pick an example.", none:"No answer. Try fewer words, or the exact package name.", choose:"Pick an answer on the left.",
+    version:"Version: type it, or pick one below", distro:"Distribution", any:"any", copy:"Copy", copied:"Copied", known:"Known versions",
+    noversions:"No version listed. Type it by hand.", demoNoVersions:"This preview only holds versions for a dozen products, so none are listed here. The full site, started with “usi serve”, lists them all. You can still type a version by hand.", live:"read from the registry just now", without:"Without a version, the identifier names the product itself.",
+    invalid:"Not a valid identifier:", aka:"Other names", "former name":"former name", "other name":"other name", branchof:"branch of", branches:"Branches",
+    branchhint:"A branch is a product of its own, with its own versions and its own security advisories.",
+    provisional:"provisional name", reviewedName:"Reviewed name: it will not change.",
+    provisionalHint:"Provisional name, assigned by automatic rules. A review may replace it; the old name will keep leading to this product.",
+    renamed:"This name was replaced after review: the identifier leads to the product under its new name.",
+    demo:"Demonstration data: a dozen products. Run “usi serve” to search the whole dictionary.",
+    application:"application", "operating system":"operating system", hardware:"hardware", package:"package", module:"module", product:"product",
+    fmtTitle:"How to read an identifier", fmtLead:"Five fields, always in the same order, then the version. Each field has one meaning.",
+    pType:"What names it: a package system, or “-” for a product of the USI registry.", pNs:"The distribution of a package, or the scope of a module.",
+    pRel:"The release of that distribution.", pName:"The package or product name.", pVer:"The version, as the system writes it.",
+    thWhat:"What", thId:"Identifier",
+    exProduct:"A product as its publisher releases it", exUbuntu:"The package Ubuntu 24.04 ships", exDebian:"A Debian 12 package; the \u201c2:\u201d is part of its version",
+    exRhel:"The package Red Hat Enterprise Linux 9 ships", exCentos:"An old one: a CentOS 3 package", exAlpine:"An Alpine 3.22 package",
+    exGem:"A Ruby gem", exNpm:"An npm package, with its scope", exPypi:"A Python module", exCargo:"A Rust crate",
+    exWin:"Windows 11 24H2, with its full build number", exKb:"A Windows update, by its KB number", exSap:"A SAP component, named as the system reports it", exSapNote:"A SAP Security Note, by its number",
+    exFw:"Firmware numbered per hardware model", exPattern:"A search pattern: distribution unknown",
+    marks:"“-” means the field does not apply. “*” means any value, or unknown, and only appears in search patterns.",
+    namesTitle:"One name per product", namesLead:"Publishers rename products and change hands. The product keeps one name; the others lead to it.",
+    synTitle:"Other names", synText:"Ethereal became Wireshark; ESXi moved from VMware to Broadcom. Each is one product, found under any of its names.",
+    brTitle:"Branches", brText:"Firefox ESR is not another name of Firefox. It is a separate release line, with its own versions and its own security advisories.",
+    srcTitle:"Where the data comes from", srcLead:"Read daily from public sources: the package indexes of Debian (6 to 13), Ubuntu (14.04 to 26.04), Red Hat Enterprise Linux, CentOS (3 to 8), Rocky, AlmaLinux and Alpine; the RubyGems, crates.io, PyPI, npm and Go registries; the winget repository; and the NVD CPE dictionary. A version that leaves an index stays in the dictionary.",
+    cpeTitle:"CPE names", cpeProduct:"NVD writes this product as", cpeVersion:"CPE names of this exact identifier", cpeNone:"No CPE name: NVD does not know this product.",
+    cpeNoVersion:"NVD lists no CPE name for this version.", cpeRelated:"A package has no CPE name of its own. Product of the same name, whose versions differ:",
+    deprecated:"deprecated", more:"more", listCpe:"List the matching CPE names", error:"not recognised",
+    usi:"A USI identifier, in its canonical form.", purl:"Converted from a Package URL.", cpe_exact:"Converted from a CPE name of the NVD dictionary.",
+    cpe_deprecated:"Converted from a CPE name NVD has deprecated: it leads to the name that replaced it.",
+    cpe_pair:"Converted from a CPE name. NVD knows this vendor and product, but does not list this exact name.",
+    cpe_unknown:"Converted mechanically: NVD does not know this vendor and product.",
+    navAbout:"About", aboutTitle:"Why another notation",
+    aboutLead:"Matching an inventory to vulnerability data needs one name per thing. The existing notations each cover part of the problem.",
+    wordsLead:"Two words to keep apart. They describe the same software, seen from two sides, and most confusion comes from using one where the other is needed.",
+    wProductT:"A product", wProductN:"Software as its publisher releases it: one name and one version number, the same for everyone. curl 8.5.0 is a product. Vulnerability databases such as NVD describe products.",
+    wPackageT:"A package", wPackageN:"What a system really installs: the file a distribution or a registry delivers, built and numbered by that distribution. Ubuntu builds its own curl package, 8.5.0-2ubuntu10.6, and adds security fixes to it without changing the 8.5.0. A machine holds packages, and each distribution publishes its security notices per package.",
+    doesWell:"What it does well", stops:"Where it stops: concrete cases",
+    cpeGood:"Names products, operating systems and hardware. It is what NVD uses in every CVE record.",
+    cpe1t:"One program, three vendor names", cpe1n:"Three vendor names for Notepad++, and version 1.0 exists under two of them. A search on one name misses the others.",
+    cpe2t:"A rename splits the product", cpe2n:"Ethereal became Wireshark in 2006. Nothing in CPE says they are the same program.",
+    cpe3t:"One name, two different programs", cpe3n:"The second is a Jenkins plugin. Dropping the vendor would merge them; keeping it brings back the problem above.",
+    cpe4t:"One branch, two spellings", cpe4n:"Both mean Firefox ESR 91.9.1: once as an edition of Firefox, once as a product. NVD wrote 114 versions both ways.",
+    cpe5t:"No name for a package", cpe5n:"Ubuntu 24.04 ships the curl package 8.5.0-2ubuntu10.6, with fixes added. The only CPE name is the product, 8.5.0, so the machine looks exposed to flaws Ubuntu has already fixed.",
+    cpe6t:"One device, two names", cpe6n:"The laptop and its BIOS are two entries to combine by hand. About 40,000 firmware products of the NVD dictionary sit next to a hardware product this way.",
+    cpe7t:"No CVE, usually no name", cpe7n:"In practice NVD adds a name when a CVE needs one. The screenshot tool ShareX has no CPE name in the NVD dictionary.",
+    cpe8t:"The build has a name, the update does not", cpe8n:"A Windows machine reports its installed updates by number, and Microsoft's bulletins say which update to install: here KB5044284. CPE names the build, 10.0.26100.2033, but has no name for the update, and nothing says that this update is what brings that build.",
+    purlGood:"Names packages precisely, with one type per ecosystem. An Ecma standard (ECMA-427), read by SBOM tools.",
+    purl1t:"One string, many different packages", purl1n:"Version 2.3300-2 is in three Debian releases and eleven Ubuntu releases. The distribution release is optional in a Package URL, so neither string says which one is installed.",
+    purl2t:"The release is free text", purl2n:"The first is one of Package URL's own examples, the second is what other tools write. Two strings for one package, and they do not compare equal.",
+    purl3t:"Nothing for a product", purl3n:"Package URL is made for packages. curl as its publisher releases it only fits the type \u201cgeneric\u201d, which has no rule. An application installed by an installer, an operating system, a hardware model and its firmware have no type of their own.",
+    purl4t:"A package does not know its product", purl4n:"Nothing links these two packages to each other, or to the product curl. Finding every curl in a fleet means knowing the package name of each distribution in advance.",
+    purl5t:"The epoch sits outside the version", purl5n:"For rpm, the epoch decides which version is newer, and it sits in a qualifier. Comparing the versions alone gives the wrong order.",
+    cpe9t:"One component, three spellings", cpe9n:"All three mean release 757 of SAP_BASIS, the foundation component of an SAP system. In the third, the component sits in the version field of a commercial product. NVD files the SAP kernel the same way, under 26 different products.",
+    purl6t:"Nothing for Windows", purl6n:"Package URL has no type for a Windows system, its build number or an update such as KB5044284. Of a Windows machine, it can only name the modules of language registries (NuGet, npm, PyPI).",
+    swidGood:"A tag written by the publisher itself and installed with the software: the most authoritative source there is.",
+    swid1t:"No tag, no identifier", swid1n:"A SWID tag is a file the publisher installs with the software. Most open-source software and most packages come without one.",
+    swid2t:"An identifier nobody can guess", swid2n:"The tag identifier is whatever the publisher chose, often a random value. It cannot be worked out from a name and a version, so it cannot be found by typing.",
+    swid3t:"A document, not a string", swid3n:"A tag is an XML file. It does not fit in an inventory column or a search box, and NVD does not use it to say which software a flaw affects.",
+    inUsi:"In USI",
+    cpeNote:"Most of these limits come from how the NVD dictionary is filled, more than from the CPE syntax. In practice the two are used together.",
+    cpe1u:"One name. The dictionary files the three CPE spellings under it. That grouping is a decision recorded in the dictionary, and a decision can be wrong.",
+    cpe2u:"Ethereal is recorded as a former name of Wireshark: both searches give this identifier. This covers only the renames someone has recorded, 21 products today.",
+    cpe3u:"Two programs, two names. The plain name goes to Git itself, the plugin keeps its vendor in front. Which one gets the plain name is a rule of the dictionary.",
+    cpe4u:"A branch is a product of its own, linked to Firefox. Both CPE spellings convert to it. This covers only declared branches: Firefox ESR and Thunderbird ESR today.",
+    cpe5u:"The package has its own identifier, copied from the package database and linked to curl 8.5.0. Saying which flaws Ubuntu fixed in it still takes Ubuntu's security data.",
+    cpe6u:"One identifier carries the model and the firmware version. The model name itself comes from the dictionary.",
+    cpe7u:"The name comes from the winget catalogue, where ShareX is listed. Software that appears in none of the sources still has no public name.",
+    cpe8u:"The update has an identifier, linked to the build it brings and to the update it replaces (KB5043080). The links come from Microsoft's update feed, which goes back to 2016; about half of its entries are linked so far.",
+    purl1u:"The distribution release is a required field: this is the Debian 12 package. When it is unknown it is written *, and the string is then a question, not a name.",
+    purl2u:"One spelling: the release is the number the system itself reports (VERSION_ID in /etc/os-release). Both strings above convert to this one; a codename needs the dictionary's table of releases.",
+    purl3u:"A product has its own type, written -. Its name is assigned by the dictionary, so the string cannot be written without looking it up.",
+    purl4u:"The dictionary links both packages to the product curl, through their source package. The link is kept in the dictionary, not in the identifier, and it relies on names for now.",
+    purl5u:"The epoch stays in front of the version, as rpm writes it. Ordering two versions still takes rpm's comparison rules: comparing them as text is wrong in both notations.",
+    cpe9u:"One name: the technical component, as the system itself reports it. The rule is written vendor by vendor, and SAP is the only one covered so far.",
+    purl6u:"The system with its full build number, and the update, each have an identifier. An application installed by an installer still depends on the dictionary knowing its name.",
+    swid1u:"Computed from the package database: no file from the publisher is needed. Software installed outside a package manager still needs a name in the dictionary.",
+    swid2u:"Readable, and short enough to type. It exists only if the dictionary knows the product.",
+    swid3u:"One line, which fits in a column. NVD does not read USI either: finding flaws goes through the conversion to CPE names.",
+    onlyTitle:"What only USI can write", onlyLead:"None of these can be written as a CPE name or as a Package URL. A SWID tag would exist only if the publisher had shipped one.",
+    only1t:"Software NVD has never named", only1n:"ShareX has no CPE name. It is installed by an installer, not delivered as a package, so no Package URL type fits either.",
+    only2t:"A Microsoft Store application", only2n:"Windows Calculator has no CPE name, and Package URL has no type for Store applications.",
+    only3t:"A Windows update", only3n:"An update is neither a product nor a package, yet whether it is installed decides whether a machine is fixed.",
+    only4t:"A package whose distribution is unknown", only4n:"A question rather than a name: every distribution release that ships this exact package. CPE and Package URL have no way to ask it.",
+    only5t:"A fix that does not change the version", only5n:"SAP Security Note 3594142 fixes CVE-2025-31324. The server shows the same version whether the note is applied or not: only the note tells them apart. The dictionary does not load SAP notes yet.",
+    limitsTitle:"What USI does not solve", limitsLead:"USI names things. Here is what it cannot do, each with an example.",
+    lim1t:"Software known only by a display name", lim1n:"An application installed by an installer only shows a display name, here \u201cContoso Payroll 2.1\u201d, an in-house tool. The registry does not know it, so it gets a private provisional name and no public identifier.",
+    lim2t:"Two builds under one name and version", lim2n:"The public module and a modified copy served by a company's private index both get this identifier. Only a file hash tells them apart.",
+    lim3t:"It does not say whether the software is vulnerable", lim3n:"The identifier says what is installed. Which flaws affect it, and from which version they are fixed, is separate data.",
+    lim4t:"A package is not yet tied to its product", lim4n:"The dictionary knows both, and today links them by their name only. The verified link from each package to its product is still to be built.",
+    lim5t:"A draft", lim5n:"The format can still change, and most product names have not been reviewed by a person.",
+    links:"Links", relProduct:"Built from the product", relProductHint:"A link, not another name: the package may carry fixes this product version does not have.",
+    relPackages:"More precise: the packages built from this version", relPackagedIn:"Packaged in", relPackagedHint:"distribution releases. Pick a version to list the packages built from it.",
+    relBuilds:"Brings the system to build", relSupersedes:"Replaces the update", relPatches:"Build brought by the update", update:"update",
+    kb_unknown:"A Microsoft update. The dictionary does not know which build it brings.",
+    updated:"Dictionary updated on", foot:"USI, Uniform Software Identifier. Apache-2.0.", by:"A project by"
+  },
+  fr: {
+    navSearch:"Recherche", navFormat:"Format", navNames:"Noms", navSources:"Sources",
+    h1:"Trouver l'identifiant d'un logiciel", lead:"Tapez un nom de produit ou de paquet comme vous le diriez, ou collez un code CPE, un Package URL ou un USI. Choisissez une réponse, puis une version.",
+    leadDef:"Un produit est le logiciel tel que son éditeur le publie ; un paquet est ce qu'une distribution en construit et installe. USI est un brouillon.",
+    placeholder:"firefox, adobe reader, ethereal… ou cpe:2.3:…, pkg:…, usi:…", try:"Essayez", results:"Réponses", identifier:"Identifiant",
+    hint:"Tapez un nom ci-dessus, ou choisissez un exemple.", none:"Aucune réponse. Essayez moins de mots, ou le nom exact du paquet.", choose:"Choisissez une réponse à gauche.",
+    version:"Version : à saisir, ou à choisir ci-dessous", distro:"Distribution", any:"toutes", copy:"Copier", copied:"Copié", known:"Versions connues",
+    noversions:"Aucune version listée. Saisissez-la à la main.", demoNoVersions:"Cet aperçu ne contient les versions que d'une douzaine de produits : aucune n'est donc listée ici. Le site complet, lancé avec « usi serve », les liste toutes. Vous pouvez quand même saisir une version à la main.", live:"lues à l'instant dans le registre", without:"Sans version, l'identifiant désigne le produit lui-même.",
+    invalid:"Identifiant non valide :", aka:"Autres noms", "former name":"ancien nom", "other name":"autre nom", branchof:"branche de", branches:"Branches",
+    branchhint:"Une branche est un produit à part, avec ses propres versions et ses propres avis de sécurité.",
+    provisional:"nom provisoire", reviewedName:"Nom relu : il ne changera pas.",
+    provisionalHint:"Nom provisoire, attribué par des règles automatiques. Une relecture peut le remplacer ; l'ancien nom continuera de mener à ce produit.",
+    renamed:"Ce nom a été remplacé après relecture : l'identifiant mène au produit sous son nouveau nom.",
+    demo:"Données de démonstration : une douzaine de produits. Lancez « usi serve » pour chercher dans tout le dictionnaire.",
+    application:"application", "operating system":"système", hardware:"matériel", package:"paquet", module:"module", product:"produit",
+    fmtTitle:"Lire un identifiant", fmtLead:"Cinq champs, toujours dans le même ordre, puis la version. Chaque champ a un seul sens.",
+    pType:"Ce qui le nomme : un système de paquets, ou « - » pour un produit du registre USI.", pNs:"La distribution d'un paquet, ou la portée d'un module.",
+    pRel:"La version de cette distribution.", pName:"Le nom du paquet ou du produit.", pVer:"La version, telle que le système l'écrit.",
+    thWhat:"Quoi", thId:"Identifiant",
+    exProduct:"Un produit tel que son éditeur le publie", exUbuntu:"Le paquet livré par Ubuntu 24.04", exDebian:"Un paquet Debian 12 ; le \u00ab 2: \u00bb fait partie de sa version",
+    exRhel:"Le paquet livré par Red Hat Enterprise Linux 9", exCentos:"Un ancien : un paquet CentOS 3", exAlpine:"Un paquet Alpine 3.22",
+    exGem:"Un gem Ruby", exNpm:"Un paquet npm, avec sa portée", exPypi:"Un module Python", exCargo:"Un crate Rust",
+    exWin:"Windows 11 24H2, avec son numéro de build complet", exKb:"Une mise à jour Windows, par son numéro KB", exSap:"Un composant SAP, nommé comme le système l'annonce", exSapNote:"Une SAP Security Note, par son numéro",
+    exFw:"Un firmware numéroté par modèle de matériel", exPattern:"Un motif de recherche : distribution inconnue",
+    marks:"« - » signifie que le champ est sans objet. « * » signifie n'importe quelle valeur, ou inconnu, et n'apparaît que dans les motifs de recherche.",
+    namesTitle:"Un seul nom par produit", namesLead:"Les éditeurs renomment leurs produits et changent de mains. Le produit garde un seul nom ; les autres y mènent.",
+    synTitle:"Autres noms", synText:"Ethereal est devenu Wireshark ; ESXi est passé de VMware à Broadcom. Chacun reste un seul produit, que l'on retrouve sous tous ses noms.",
+    brTitle:"Branches", brText:"Firefox ESR n'est pas un autre nom de Firefox. C'est une ligne de versions à part, avec ses propres versions et ses propres avis de sécurité.",
+    srcTitle:"D'où viennent les données", srcLead:"Lues chaque jour dans des sources publiques : les index de paquets de Debian (6 à 13), Ubuntu (14.04 à 26.04), Red Hat Enterprise Linux, CentOS (3 à 8), Rocky, AlmaLinux et Alpine ; les registres RubyGems, crates.io, PyPI, npm et Go ; le dépôt winget ; et le dictionnaire CPE du NVD. Une version qui quitte un index reste dans le dictionnaire.",
+    cpeTitle:"Codes CPE", cpeProduct:"Le NVD écrit ce produit ainsi", cpeVersion:"Codes CPE de cet identifiant précis", cpeNone:"Aucun code CPE : le NVD ne connaît pas ce produit.",
+    cpeNoVersion:"Le NVD ne liste aucun code CPE pour cette version.", cpeRelated:"Un paquet n'a pas de code CPE en propre. Produit du même nom, dont les versions diffèrent :",
+    deprecated:"déprécié", more:"de plus", listCpe:"Lister les CPE correspondants", error:"non reconnu",
+    usi:"Un identifiant USI, dans sa forme canonique.", purl:"Converti depuis un Package URL.", cpe_exact:"Converti depuis un code CPE du dictionnaire NVD.",
+    cpe_deprecated:"Converti depuis un code CPE que le NVD a déprécié : il mène au code qui l'a remplacé.",
+    cpe_pair:"Converti depuis un code CPE. Le NVD connaît cet éditeur et ce produit, mais ne liste pas ce code exact.",
+    cpe_unknown:"Converti mécaniquement : le NVD ne connaît pas cet éditeur et ce produit.",
+    navAbout:"À propos", aboutTitle:"Pourquoi une notation de plus",
+    aboutLead:"Croiser un inventaire avec des données de vulnérabilités exige un seul nom par chose. Les notations existantes couvrent chacune une partie du problème.",
+    wordsLead:"Deux mots à ne pas confondre. Ils désignent le même logiciel, vu de deux côtés, et la plupart des confusions viennent de l'emploi de l'un à la place de l'autre.",
+    wProductT:"Un produit", wProductN:"Le logiciel tel que son éditeur le publie : un nom et un numéro de version, les mêmes pour tout le monde. curl 8.5.0 est un produit. Les bases de vulnérabilités comme le NVD décrivent des produits.",
+    wPackageT:"Un paquet", wPackageN:"Ce qu'un système installe réellement : le fichier livré par une distribution ou un registre, construit et numéroté par cette distribution. Ubuntu construit son propre paquet curl, 8.5.0-2ubuntu10.6, et y ajoute des correctifs de sécurité sans changer le 8.5.0. Une machine contient des paquets, et chaque distribution publie ses avis de sécurité par paquet.",
+    doesWell:"Ce qu'elle fait bien", stops:"Où elle s'arrête : cas concrets",
+    cpeGood:"Nomme des produits, des systèmes et du matériel. C'est ce que le NVD utilise dans chaque fiche CVE.",
+    cpe1t:"Un programme, trois noms d'éditeur", cpe1n:"Trois noms d'éditeur pour Notepad++ dans le champ « vendor » de CPE, et la version 1.0 existe sous deux d'entre eux. Une recherche sur un nom ne trouve pas les autres.",
+    cpe2t:"Un renommage coupe le produit en deux", cpe2n:"Ethereal est devenu Wireshark en 2006. Rien dans CPE ne dit que c'est le même programme.",
+    cpe3t:"Un nom, deux programmes différents", cpe3n:"Le second est une extension de Jenkins. Supprimer le nom d'éditeur les fusionnerait ; le garder ramène au problème ci-dessus.",
+    cpe4t:"Une branche, deux écritures", cpe4n:"Les deux désignent Firefox ESR 91.9.1 : une fois comme édition de Firefox, une fois comme produit. Le NVD a écrit 114 versions des deux façons.",
+    cpe5t:"Pas de nom pour un paquet", cpe5n:"Ubuntu 24.04 livre le paquet curl 8.5.0-2ubuntu10.6, avec des correctifs ajoutés. Le seul code CPE est celui du produit, 8.5.0 : la machine paraît exposée à des failles qu'Ubuntu a déjà corrigées.",
+    cpe6t:"Un appareil, deux noms", cpe6n:"Le portable et son BIOS sont deux entrées à combiner à la main. Environ 40 000 produits firmware du dictionnaire NVD accompagnent ainsi un produit matériel.",
+    cpe7t:"Pas de CVE, en général pas de nom", cpe7n:"En pratique, le NVD ajoute un nom quand une CVE en a besoin. L'outil de capture d'écran ShareX n'a aucun code CPE dans le dictionnaire du NVD.",
+    cpe8t:"Le build a un nom, la mise à jour non", cpe8n:"Une machine Windows annonce ses mises à jour installées par leur numéro, et les bulletins de Microsoft disent quelle mise à jour installer : ici KB5044284. CPE nomme le build, 10.0.26100.2033, mais n'a aucun nom pour la mise à jour, et rien ne dit que c'est elle qui apporte ce build.",
+    purlGood:"Nomme les paquets avec précision, avec un type par écosystème. Un standard Ecma (ECMA-427), lu par les outils de SBOM.",
+    purl1t:"Une chaîne, de nombreux paquets différents", purl1n:"La version 2.3300-2 existe dans trois versions de Debian et onze versions d'Ubuntu. La version de la distribution est facultative dans un Package URL : aucune de ces chaînes ne dit laquelle est installée.",
+    purl2t:"La version de distribution est un texte libre", purl2n:"La première est l'un des exemples officiels de Package URL, la seconde est ce qu'écrivent d'autres outils. Deux chaînes pour un même paquet, et elles ne sont pas égales.",
+    purl3t:"Rien pour un produit", purl3n:"Package URL est fait pour les paquets. curl tel que son éditeur le publie n'entre que dans le type \u00ab generic \u00bb, qui n'a aucune règle. Une application installée par un installeur, un système, un modèle de matériel et son firmware n'ont aucun type qui leur soit propre.",
+    purl4t:"Un paquet ne connaît pas son produit", purl4n:"Rien ne relie ces deux paquets entre eux, ni au produit curl. Trouver tous les curl d'un parc suppose de connaître d'avance le nom du paquet dans chaque distribution.",
+    purl5t:"L'epoch est en dehors de la version", purl5n:"Pour rpm, l'epoch décide quelle version est la plus récente, et il est rangé dans un qualificateur. Comparer les seules versions donne le mauvais ordre.",
+    cpe9t:"Un composant, trois écritures", cpe9n:"Les trois désignent la release 757 de SAP_BASIS, le composant de base d'un système SAP. Dans la troisième, le composant est rangé dans le champ version d'un produit commercial. Le NVD classe de la même façon le kernel SAP, sous 26 produits différents.",
+    purl6t:"Rien pour Windows", purl6n:"Package URL n'a aucun type pour un système Windows, son numéro de build ou une mise à jour comme KB5044284. D'une machine Windows, il ne sait nommer que les modules des registres de langages (NuGet, npm, PyPI).",
+    swidGood:"Une étiquette écrite par l'éditeur lui-même et installée avec le logiciel : la source la plus autorisée qui soit.",
+    swid1t:"Pas d'étiquette, pas d'identifiant", swid1n:"Une étiquette SWID est un fichier que l'éditeur installe avec le logiciel. La plupart des logiciels libres et des paquets n'en ont pas.",
+    swid2t:"Un identifiant impossible à deviner", swid2n:"L'identifiant de l'étiquette est ce que l'éditeur a choisi, souvent une valeur aléatoire. On ne peut pas le déduire d'un nom et d'une version, donc pas le retrouver en tapant.",
+    swid3t:"Un document, pas une chaîne", swid3n:"Une étiquette est un fichier XML. Elle ne tient ni dans une colonne d'inventaire ni dans un champ de recherche, et le NVD ne s'en sert pas pour dire quel logiciel une faille touche.",
+    inUsi:"En USI",
+    cpeNote:"La plupart de ces limites tiennent à la façon dont le dictionnaire du NVD est rempli, plus qu'à la syntaxe CPE. En pratique, les deux s'utilisent ensemble.",
+    cpe1u:"Un seul nom. Le dictionnaire range les trois écritures CPE sous ce nom. Ce regroupement est une décision inscrite au dictionnaire, et une décision peut être fausse.",
+    cpe2u:"Ethereal est enregistré comme ancien nom de Wireshark : les deux recherches donnent cet identifiant. Cela ne vaut que pour les renommages que quelqu'un a enregistrés, 21 produits aujourd'hui.",
+    cpe3u:"Deux programmes, deux noms. Le nom simple va à Git lui-même, l'extension garde son éditeur devant. Le choix de celui qui reçoit le nom simple est une règle du dictionnaire.",
+    cpe4u:"Une branche est un produit à part entière, relié à Firefox. Les deux écritures CPE se convertissent vers lui. Cela ne vaut que pour les branches déclarées : Firefox ESR et Thunderbird ESR aujourd'hui.",
+    cpe5u:"Le paquet a son propre identifiant, copié depuis la base de paquets et relié à curl 8.5.0. Savoir quelles failles Ubuntu y a corrigées demande toujours les données de sécurité d'Ubuntu.",
+    cpe6u:"Un seul identifiant porte le modèle et la version du firmware. Le nom du modèle, lui, vient du dictionnaire.",
+    cpe7u:"Le nom vient du catalogue winget, où ShareX est référencé. Un logiciel absent de toutes les sources n'a toujours pas de nom public.",
+    cpe8u:"La mise à jour a un identifiant, relié au build qu'elle apporte et à la mise à jour qu'elle remplace (KB5043080). Ces liens viennent du flux de mises à jour de Microsoft, qui remonte à 2016 ; environ la moitié de ses entrées est reliée à ce jour.",
+    purl1u:"La version de la distribution est un champ obligatoire : ici, le paquet de Debian 12. Quand on l'ignore, on écrit *, et la chaîne devient une question, pas un nom.",
+    purl2u:"Une seule écriture : la version est le numéro que le système annonce lui-même (VERSION_ID dans /etc/os-release). Les deux chaînes ci-dessus se convertissent vers celle-ci ; un nom de code demande la table des versions du dictionnaire.",
+    purl3u:"Un produit a son propre type, noté -. Son nom est attribué par le dictionnaire : on ne peut pas écrire la chaîne sans le consulter.",
+    purl4u:"Le dictionnaire relie ces deux paquets au produit curl, par leur paquet source. Ce lien est rangé dans le dictionnaire, pas dans l'identifiant, et il repose pour l'instant sur les noms.",
+    purl5u:"L'epoch reste devant la version, comme rpm l'écrit. Classer deux versions demande toujours les règles de comparaison de rpm : les comparer comme du texte est faux dans les deux notations.",
+    cpe9u:"Un seul nom : le composant technique, tel que le système l'annonce lui-même. La règle s'écrit éditeur par éditeur, et SAP est le seul couvert à ce jour.",
+    purl6u:"Le système avec son numéro de build complet, et la mise à jour, ont chacun un identifiant. Une application installée par un installeur dépend toujours du dictionnaire, qui doit connaître son nom.",
+    swid1u:"Calculé depuis la base de paquets : aucun fichier de l'éditeur n'est nécessaire. Un logiciel installé hors gestionnaire de paquets a toujours besoin d'un nom dans le dictionnaire.",
+    swid2u:"Lisible, et assez court pour être tapé. Il n'existe que si le dictionnaire connaît le produit.",
+    swid3u:"Une ligne, qui tient dans une colonne. Le NVD ne lit pas USI non plus : trouver les failles passe par la conversion vers les codes CPE.",
+    onlyTitle:"Ce que seul USI sait écrire", onlyLead:"Aucun de ces identifiants ne peut s'écrire en CPE ni en Package URL. Une étiquette SWID n'existerait que si l'éditeur en avait fourni une.",
+    only1t:"Un logiciel que le NVD n'a jamais nommé", only1n:"ShareX n'a aucun code CPE. Il s'installe par un installeur et n'est pas livré comme paquet : aucun type de Package URL ne convient non plus.",
+    only2t:"Une application du Microsoft Store", only2n:"La Calculatrice Windows n'a aucun code CPE, et Package URL n'a pas de type pour les applications du Store.",
+    only3t:"Une mise à jour Windows", only3n:"Une mise à jour n'est ni un produit ni un paquet, alors que sa présence décide si une machine est corrigée.",
+    only4t:"Un paquet dont on ignore la distribution", only4n:"Une question plutôt qu'un nom : toutes les versions de distribution qui livrent exactement ce paquet. CPE et Package URL n'ont aucun moyen de la poser.",
+    only5t:"Un correctif qui ne change pas la version", only5n:"La SAP Security Note 3594142 corrige CVE-2025-31324. Le serveur affiche la même version, que la note soit appliquée ou non : seule la note les distingue. Le dictionnaire ne charge pas encore les notes SAP.",
+    limitsTitle:"Ce que USI ne résout pas", limitsLead:"USI nomme les choses. Voici ce qu'il ne sait pas faire, avec un exemple à chaque fois.",
+    lim1t:"Un logiciel connu seulement par son nom d'affichage", lim1n:"Une application installée par un installeur ne montre qu'un nom d'affichage, ici \u00ab Contoso Payroll 2.1 \u00bb, un outil interne. Le registre ne le connaît pas : il reçoit un nom provisoire privé, pas d'identifiant public.",
+    lim2t:"Deux builds sous un même nom et une même version", lim2n:"Le module public et une copie modifiée servie par le dépôt privé d'une entreprise reçoivent tous deux cet identifiant. Seule une empreinte de fichier les distingue.",
+    lim3t:"Il ne dit pas si le logiciel est vulnérable", lim3n:"L'identifiant dit ce qui est installé. Quelles failles le touchent, et à partir de quelle version elles sont corrigées, relève d'autres données.",
+    lim4t:"Un paquet n'est pas encore rattaché à son produit", lim4n:"Le dictionnaire connaît les deux, et les relie aujourd'hui par leur seul nom. Le lien vérifié de chaque paquet vers son produit reste à construire.",
+    lim5t:"Un brouillon", lim5n:"Le format peut encore changer, et la plupart des noms de produits n'ont pas été relus par une personne.",
+    links:"Liens", relProduct:"Construit à partir du produit", relProductHint:"Un lien, pas un autre nom : le paquet peut contenir des correctifs que cette version du produit n'a pas.",
+    relPackages:"Plus précis : les paquets construits à partir de cette version", relPackagedIn:"Empaqueté dans", relPackagedHint:"versions de distribution. Choisissez une version pour lister les paquets construits à partir d'elle.",
+    relBuilds:"Amène le système au build", relSupersedes:"Remplace la mise à jour", relPatches:"Build apporté par la mise à jour", update:"mise à jour",
+    kb_unknown:"Une mise à jour Microsoft. Le dictionnaire ne sait pas quel build elle apporte.",
+    updated:"Dictionnaire mis à jour le", foot:"USI, Uniform Software Identifier. Apache-2.0.", by:"Un projet"
+  }
+};
+const EXAMPLES = [["exProduct","usi:-:-:-:curl:8.18.0"],["exUbuntu","usi:deb:ubuntu:24.04:openssl:3.0.13-0ubuntu3.17"],
+  ["exDebian","usi:deb:debian:12:vim:2:9.0.1378-2+deb12u2"],["exRhel","usi:rpm:rhel:9:openssl:1:3.5.9-1.el9_9"],["exCentos","usi:rpm:centos:3:openssl:0.9.7a-33.26"],
+  ["exAlpine","usi:apk:alpine:3.22:openssl:3.5.10-r0"],["exGem","usi:gem:-:-:rails:8.1.4"],["exNpm","usi:npm:@angular:-:core:17.3.0"],
+  ["exPypi","usi:pypi:-:-:requests:2.32.3"],["exCargo","usi:cargo:-:-:serde:1.0.229"],
+  ["exWin","usi:-:-:-:windows_11_24h2:10.0.26100.2033"],["exKb","usi:patch:microsoft:-:KB5044284"],["exSap","usi:-:-:-:sap_basis:757"],["exSapNote","usi:patch:sap:-:3594142"],["exFw","usi:-:dell_latitude_7440:-:firmware:1.12.0"],
+  ["exPattern","usi:deb:*:*:libtimedate-perl:2.3300-2"]];
+// Demonstration data, used when the page is opened without the dictionary behind it.
+const DEMO = [
+  {base:"usi:-:-:-:firefox", kind:"application", title:"firefox", detail:"mozilla firefox", branches:[{product:"firefox_esr", label:"ESR"}], v:["141.0.2","141.0","140.0.4","140.0"]},
+  {base:"usi:-:-:-:firefox_esr", kind:"application", title:"firefox esr", detail:"mozilla firefox esr", branch_of:{product:"firefox", label:"ESR"}, v:["140.5.0","128.14.0","115.26.0"]},
+  {base:"usi:-:-:-:wireshark", kind:"application", title:"wireshark", detail:"wireshark", aka:[{name:"Ethereal", kind:"former name"}], note:"Ethereal was renamed Wireshark in 2006.", v:["4.6.10","4.4.9","1.0.0","0.99.0","0.10.14"]},
+  {base:"usi:-:-:-:esxi", kind:"operating system", title:"esxi", detail:"vmware esxi", aka:[{name:"VMware ESXi", kind:"other name"},{name:"Broadcom ESXi", kind:"other name"}], v:["8.0.3","8.0.2","7.0.3","6.7"]},
+  {base:"usi:-:-:-:acrobat_reader", kind:"application", title:"acrobat reader", detail:"adobe acrobat reader", aka:[{name:"Adobe Reader", kind:"other name"}], v:["24.003.20180","11.0.23","9.5.5"]},
+  {base:"usi:-:-:-:notepad++", kind:"application", title:"notepad++", detail:"notepad++", v:["8.9.9","8.9.1","8.6.0"]},
+  {base:"usi:-:-:-:7-zip", kind:"application", title:"7-zip", detail:"7-zip", v:["26.06","24.09","23.01"]},
+  {base:"usi:-:-:-:curl", kind:"application", title:"curl", detail:"haxx curl", v:["8.18.0","8.12.1","8.5.0"]},
+  {base:"usi:deb:*:*:curl", kind:"package", title:"curl", detail:"deb", g:[["ubuntu","24.04",["8.5.0-2ubuntu10.16","8.5.0-2ubuntu10"]],["debian","12",["7.88.1-10+deb12u15","7.88.1-10+deb12u5"]]]},
+  {base:"usi:rpm:*:*:curl", kind:"package", title:"curl", detail:"rpm", g:[["rhel","9",["7.76.1-44.el9_9.1"]],["rocky","9",["7.76.1-44.el9_9.1","7.76.1-43.el9"]]]},
+  {base:"usi:apk:*:*:curl", kind:"package", title:"curl", detail:"apk", g:[["alpine","3.22",["8.14.1-r4"]]]},
+  {base:"usi:-:-:-:openssl", kind:"application", title:"openssl", detail:"openssl", v:["3.5.9","3.0.22","1.1.1w","1.0.2k","0.9.8o"]},
+  {base:"usi:deb:*:*:openssl", kind:"package", title:"openssl", detail:"deb", g:[["ubuntu","24.04",["3.0.13-0ubuntu3.17","3.0.13-0ubuntu3"]],["ubuntu","22.04",["3.0.2-0ubuntu1.30","3.0.2-0ubuntu1"]],["ubuntu","14.04",["1.0.1f-1ubuntu2.27"]],["debian","13",["3.5.9-1~deb13u1"]],["debian","12",["3.0.22-1~deb12u2","3.0.17-1~deb12u2"]],["debian","6",["0.9.8o-4squeeze23"]]]},
+  {base:"usi:rpm:*:*:openssl", kind:"package", title:"openssl", detail:"rpm", g:[["rhel","10",["1:3.5.9-1.el10_3"]],["rhel","9",["1:3.5.9-1.el9_9"]],["rocky","9",["1:3.5.9-1.el9_9"]],["almalinux","9",["1:3.5.9-1.el9_9"]],["centos","7",["1:1.0.2k-26.el7_9","1:1.0.2k-25.el7_9"]],["centos","3",["0.9.7a-33.26","0.9.7a-33.25"]]]},
+  {base:"usi:apk:*:*:openssl", kind:"package", title:"openssl", detail:"apk", g:[["alpine","3.22",["3.5.10-r0"]]]},
+  {base:"usi:gem:-:-:rails", kind:"module", title:"rails", detail:"RubyGems", v:["8.1.4.1","8.1.4","8.1.3.1","8.1.3","7.1.3"]},
+  {base:"usi:gem:-:-:nokogiri", kind:"module", title:"nokogiri", detail:"RubyGems", v:["1.19.7","1.19.6","1.19.5"]},
+  {base:"usi:npm:@angular:-:core", kind:"module", title:"@angular/core", detail:"npm", v:["19.0.0","18.2.0","17.3.0"]},
+  {base:"usi:npm:-:-:express", kind:"module", title:"express", detail:"npm", v:["4.19.2","4.18.2"]},
+  {base:"usi:cargo:-:-:serde", kind:"module", title:"serde", detail:"crates.io", v:["1.0.229","1.0.228","1.0.227"]},
+  {base:"usi:pypi:-:-:requests", kind:"module", title:"requests", detail:"PyPI", v:["2.34.2","2.32.3","2.31.0"]},
+  {base:"usi:patch:microsoft:-:KB5044284", kind:"update", title:"KB5044284", detail:"Windows 11 Version 24H2", v:[]},
+  {base:"usi:-:-:-:windows_11_24h2", kind:"operating system", title:"windows 11 24h2", detail:"microsoft windows 11 24h2", v:["10.0.26100.2033","10.0.26100.1742"]},
+  {base:"usi:-:-:-:sap_basis", kind:"application", title:"sap basis", detail:"sap basis", v:["914","758","757","756","755","750","740"]},
+  {base:"usi:-:-:-:fortinet_fortigate_60f", kind:"hardware", title:"fortinet fortigate 60f", detail:"fortinet fortigate 60f", v:[]}
+];
+const $ = id => document.getElementById(id);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+let lang = "", t = T.en, live = false, seq = 0, timer, current = null, lastItems = null;
+try { lang = localStorage.getItem("usi-lang") || ""; } catch (e) { lang = ""; }
+if (!T[lang]) lang = (navigator.language || "en").slice(0, 2) === "fr" ? "fr" : "en";
+
+// An identifier with each field in its colour.
+function paint(node, text) {
+  node.replaceChildren();
+  const cut = text.indexOf("?"), head = cut < 0 ? text : text.slice(0, cut), parts = head.split(":");
+  if (parts[0] !== "usi" || parts.length < 5) { node.textContent = text; return node; }
+  const classes = ["t", "n", "r", "m"];
+  node.append(el("span", "sep", "usi:"));
+  parts.slice(1, 5).forEach((f, i) => { node.append(el("span", classes[i], f)); if (i < 3) node.append(el("span", "sep", ":")); });
+  if (parts.length > 5) node.append(el("span", "sep", ":"), el("span", "v", parts.slice(5).join(":")));
+  if (cut >= 0) node.append(el("span", "q", text.slice(cut)));
+  return node;
+}
+function norm(s) { return s.toLowerCase().replace(/[^a-z0-9+#]/g, ""); }  // "@angular/core" and "angular core" compare equal
+// Demonstration only: a pasted USI, Package URL or CPE name, converted roughly.
+function demoDirect(text) {
+  const low = text.toLowerCase(), item = (base, version, kind, how) => [{ base, version, kind, how, direct: true, title: base.split(":")[4].replace(/_/g, " "), detail: "" }];
+  if (/^kb\s?\d{6,8}$/.test(low)) return [{ base: "usi:patch:microsoft:-:KB" + low.replace(/\D/g, ""), version: "", kind: "update", how: "", direct: true, title: "KB" + low.replace(/\D/g, ""), detail: "" }];
+  if (low.startsWith("usi:")) { const p = text.split("?")[0].split(":"); return p.length < 5 ? [] : item(p.slice(0, 5).join(":").toLowerCase(), p.slice(5).join(":"), "USI", "usi"); }
+  if (low.startsWith("cpe:")) {
+    const p = low.replace("cpe:/", "cpe:2.3:").split(":"), pair = p.slice(2, 5).join(":"), version = p[5] && p[5] !== "*" && p[5] !== "-" ? p[5] : "";
+    const slug = Object.keys(DEMO_CPE).find(k => DEMO_CPE[k].map(x => x.replace(/\\/g, "")).includes(pair.replace(/\\/g, "")));
+    return item("usi:-:-:-:" + (slug || p[4] || ""), version, "CPE", slug ? "cpe_pair" : "cpe_unknown");
+  }
+  if (low.startsWith("pkg:")) {
+    const [body, query] = text.slice(4).split("?"), at = body.lastIndexOf("@"), path = (at > 0 ? body.slice(0, at) : body).split("/").map(decodeURIComponent);
+    const type = path[0].toLowerCase(), name = path[path.length - 1], distro = new URLSearchParams(query || "").get("distro");
+    let ns = path.length > 2 ? path.slice(1, -1).join("/") : "-", rel = "-";
+    if (["deb", "rpm", "apk"].includes(type)) { const cut = distro ? distro.lastIndexOf("-") : -1; rel = cut > 0 ? distro.slice(cut + 1) : "*"; if (cut > 0) ns = distro.slice(0, cut); }
+    return item(["usi", type, ns, rel, type === "pypi" ? name.toLowerCase() : name].join(":"), at > 0 ? decodeURIComponent(body.slice(at + 1)) : "", "Package URL", "purl");
+  }
+  return null;
+}
+function demoSearch(text) {
+  const direct = demoDirect(text.trim());
+  if (direct) return direct;
+  const key = norm(text);
+  return DEMO.map(item => {
+    const names = [item.title, item.detail].concat((item.aka || []).map(a => a.name));
+    const hit = names.find(n => norm(n) === key) || names.find(n => norm(n).startsWith(key)) || names.find(n => norm(n).includes(key));
+    if (!hit) return null;
+    const out = Object.assign({}, item), alias = (item.aka || []).find(a => a.name === hit);
+    if (alias) out.via = alias;
+    return out;
+  }).filter(Boolean);
+}
+function demoVersions(item) {
+  const known = DEMO.find(d => d.base === item.base);
+  if (known && known !== item) return demoVersions(known);
+  if (item.g) return { groups: item.g.map(([ns, rel, vs]) => ({ label: ns + " " + rel, namespace: ns, release: rel, versions: vs.map(v => ({ version: v, source: "" })) })) };
+  return { groups: [{ label: "", versions: (item.v || []).map(v => ({ version: v, source: "" })) }] };
+}
+// The final identifier: the version goes before the qualifiers ("?tsw=jenkins").
+function demoBuild(base, version, namespace, release) {
+  const cut = base.indexOf("?"), p = (cut < 0 ? base : base.slice(0, cut)).split(":"), query = cut < 0 ? "" : base.slice(cut);
+  if (namespace) { p[2] = namespace; p[3] = release || "-"; }
+  return { usi: p.join(":") + (version.trim() ? ":" + version.trim() : "") + query };
+}
+const api = (path, params) => fetch(path + "?" + new URLSearchParams(params)).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); });
+// Three ways to answer: the local server ("usi serve"), the static files of "usi export"
+// (GitHub Pages, no server), or the demonstration data built into this page.
+let mode = "demo";
+const ask = {
+  search: text => mode === "live" ? api("api/search", { q: text }) : mode === "static" ? S.search(text) : Promise.resolve(demoSearch(text)),
+  versions: item => mode === "live" ? api("api/versions", { base: item.base }) : mode === "static" ? S.versions(item) : Promise.resolve(demoVersions(item)),
+  build: (base, version, namespace, release) => mode === "live" ? api("api/build", { base, version, namespace, release })
+    : Promise.resolve(mode === "static" ? S.build(base, version, namespace, release) : demoBuild(base, version, namespace, release)),
+  cpe: usi => mode === "live" ? api("api/cpe", { usi }) : mode === "static" ? S.cpe(usi) : Promise.resolve(demoCpe(usi)),
+  related: usi => mode === "live" ? api("api/related", { usi }) : mode === "static" ? S.related(usi) : Promise.resolve(demoRelated(usi))
+};
+
+// Static mode. Each table is a hash table spread over files: the file of a key is
+// <table>/<first hexadecimal digits of the SHA-256 of the key>.json (see data/v1/manifest.json).
+const S = (() => {
+  const DATA = "data/v1/", files = new Map(), REG = { pypi: "PyPI", npm: "npm", gem: "RubyGems", cargo: "crates.io", golang: "Go modules" };
+  const DISTRO = ["deb", "rpm", "apk"], ECO = ["npm", "pypi", "gem", "cargo", "golang"];
+  let manifest = null, synonyms = [], branches = [], renamed = {};
+  // Data files are gzip-compressed JSON ("x.json.gz"); the page inflates them itself, unless the host already did.
+  const inflate = async r => {
+    const bytes = new Uint8Array(await r.arrayBuffer());
+    if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return JSON.parse(new TextDecoder().decode(bytes));
+    return JSON.parse(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"))).text());
+  };
+  const get = path => {
+    const file = path === "manifest.json" ? path : path.replace(/\.json$/, ".json.gz");
+    if (!files.has(path)) files.set(path, fetch(DATA + file).then(r => r.ok ? inflate(r) : r.status === 404 ? null : Promise.reject(new Error(r.status))).catch(e => { files.delete(path); throw e; }));
+    return files.get(path);
+  };
+  const sha = async text => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)))].map(b => b.toString(16).padStart(2, "0")).join("");
+  const lookup = async (table, key) => {
+    const doc = await get(table + "/" + (await sha(key)).slice(0, manifest.tables[table]) + ".json");
+    return doc && Object.prototype.hasOwnProperty.call(doc, key) ? doc[key] : null;
+  };
+  const compact = s => s.toLowerCase().replace(/\+/g, "plus").replace(/#/g, "sharp").replace(/&/g, "and").replace(/[^a-z0-9]/g, "");
+  const words = s => s.toLowerCase().match(/[a-z0-9]+/g) || [];
+  const chunks = v => (v.toLowerCase().split(/(\d+)/).filter(c => c !== "")).map(c => /^\d+$/.test(c) ? [0, Number(c)] : [1, c]);
+  const natural = (a, b) => {  // 1.10 after 1.9, as the dictionary orders versions
+    const x = chunks(a), y = chunks(b);
+    for (let i = 0; i < Math.min(x.length, y.length); i++) {
+      if (x[i][0] !== y[i][0]) return x[i][0] - y[i][0];
+      if (x[i][1] !== y[i][1]) return x[i][1] < y[i][1] ? -1 : 1;
+    }
+    return x.length - y.length;
+  };
+  const cmp = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i] ? -1 : 1; return 0; };
+  const fields = usi => { const head = usi.split("?")[0], p = head.split(":"); return { type: p[1], ns: p[2], rel: p[3], name: p[4], version: p.slice(5).join(":"), base: p.slice(0, 5).join(":") }; };
+  const pkgKey = f => DISTRO.includes(f.type) ? `${f.type}:*:${f.name}` : `${f.type}:${f.ns}:${f.name}`;
+  const upstreamVersion = (type, version) => {
+    let v = version.replace(/^\d+:/, "");
+    if ((type === "deb" || type === "rpm") && v.includes("-")) v = v.slice(0, v.lastIndexOf("-"));
+    else if (type === "apk") v = v.replace(/-r\d+$/, "");
+    return v.split(/[+~](?:dfsg|ds|repack|really|git|svn|bzr|cvs|deb|ubuntu|nmu|b\d)/i)[0];
+  };
+  // Case and name rules of each type, as the canonical form writes them.
+  const normalize = (type, ns, rel, name, version) => {
+    const rule = (manifest.types || {})[type];
+    if (rule) {
+      const [nsCase, nameCase, nameRule, versionCase, versionRule, kind] = rule;
+      if (nsCase === "lower" && ns !== "*") ns = ns.toLowerCase();
+      if ((kind === "distro" || kind === "product") && rel !== "*") rel = rel.toLowerCase();
+      if (nameCase === "lower") name = name.toLowerCase();
+      if (nameRule === "pep503") name = name.replace(/[-_.]+/g, "-");
+      if (version && versionCase === "lower") version = version.toLowerCase();
+      if (version && versionRule === "drop_zero_epoch") version = version.replace(/^0+:(?=.)/, "");
+    }
+    return { base: ["usi", type, ns, rel, name].join(":"), version: version || "" };
+  };
+  const item = (base, version, kind, how, extra) => Object.assign({ base, version, kind, how, detail: how, direct: true, type: base.split(":")[1], title: base.split("?")[0].split(":")[4].replace(/_/g, " ") }, extra || {});
+  const error = (text, message) => [{ base: "", kind: "error", type: "", title: text, detail: message, error: true }];
+
+  // A Package URL, read as the specification of USI does (distro qualifier -> namespace and release).
+  function fromPurl(text) {
+    let body = text.slice(4).replace(/^\/+/, ""), query = "";
+    body = body.split("#")[0];
+    if (body.includes("?")) { query = body.slice(body.indexOf("?") + 1); body = body.slice(0, body.indexOf("?")); }
+    const slash = body.indexOf("/");
+    if (slash < 1) throw new Error("PURL without a type or a name");
+    const type = body.slice(0, slash).toLowerCase();
+    let path = body.slice(slash + 1).replace(/^\/+|\/+$/g, ""), version = "";
+    const last = path.split("/").pop(), at = last.lastIndexOf("@");
+    if (at > 0) { version = decodeURIComponent(last.slice(at + 1)); path = path.slice(0, path.length - last.length + at); }
+    const segments = path.split("/").filter(Boolean).map(decodeURIComponent);
+    let name = segments.pop(), ns = segments.join("/") || "-", rel = "-";
+    const q = {}; query.split("&").filter(Boolean).forEach(kv => { const i = kv.indexOf("="); if (i > 0) q[kv.slice(0, i).toLowerCase()] = decodeURIComponent(kv.slice(i + 1)); });
+    if (DISTRO.includes(type)) {
+      const distro = (q.distro || "").toLowerCase(), known = manifest.distro || {};
+      let found = null;
+      for (const id of Object.keys(known).sort((a, b) => b.length - a.length)) {
+        if (distro === id) { found = [id, "-"]; break; }
+        if (distro.startsWith(id + "-")) { found = [id, distro.slice(id.length + 1)]; break; }
+      }
+      if (!found) for (const [id, d] of Object.entries(known)) if (d.codenames[distro]) { found = [id, d.codenames[distro]]; break; }
+      if (!found && /^.+-\d/.test(distro)) found = [distro.slice(0, distro.lastIndexOf("-")), distro.slice(distro.lastIndexOf("-") + 1)];
+      if (found && !known[found[0]]) {  // "redhat-8": the Package URL vendor of a known distribution
+        const same = Object.entries(known).filter(([, d]) => d.purl_type === type && d.purl_namespace === found[0]);
+        if (same.length === 1) found[0] = same[0][0];
+      }
+      if (found && known[found[0]]) {  // the release at the distribution's granularity: 24.04.3 -> 24.04, 9.4 -> 9
+        const d = known[found[0]];
+        if (found[1] === "-") found[1] = d.has_releases ? "*" : "-";
+        else {
+          const parts = found[1].split(".");
+          found[1] = parts.length >= (d.components || 1) && parts.every(p => /^[a-z0-9]+$/i.test(p)) ? parts.slice(0, d.components || 1).join(".") : "*";
+        }
+      }
+      if (!found) {  // no usable release: a pattern over every release
+        const vendor = ns.toLowerCase(), same = Object.entries(known).filter(([, d]) => d.purl_type === type && d.purl_namespace === vendor);
+        found = [same.length === 1 ? same[0][0] : vendor, "*"];
+      }
+      [ns, rel] = found;
+      if (type === "rpm" && version && q.epoch && q.epoch !== "0") version = q.epoch + ":" + version;
+    }
+    return normalize(type, ns, rel, name, version);
+  }
+
+  // A CPE 2.2 URI or a CPE 2.3 name, completed to the 13 fields of the formatted string.
+  function cpeFormatted(text) {
+    text = text.trim();
+    if (/^cpe:\//i.test(text)) {
+      const parts = text.slice(5).split(":"), f = [];
+      for (let i = 0; i < 7; i++) {
+        const value = decodeURIComponent(parts[i] || "").toLowerCase();
+        f.push(value === "" ? "*" : value === "-" ? "-" : value.replace(/([^A-Za-z0-9_.\-*])/g, "\\$1"));
+      }
+      return ["cpe", "2.3", ...f, "*", "*", "*", "*"].join(":");
+    }
+    const f = text.split(/(?<!\\):/);
+    if (f.length < 5 || f[0].toLowerCase() !== "cpe" || f[1] !== "2.3") throw new Error("a CPE name starts with cpe:2.3: or cpe:/ and names at least a part, a vendor and a product");
+    while (f.length < 13) f.push("*");
+    return f.slice(0, 13).map((x, i) => i < 5 ? x.toLowerCase() : x).join(":");
+  }
+  const slugify = s => { s = s.toLowerCase(); if (s.startsWith(".")) s = "dot" + s.slice(1); s = s.replace(/[^a-z0-9._+-]+/g, "_").replace(/^[_\-.+]+/, "").replace(/_+$/, ""); return s || "unnamed"; };
+  async function fromCpe(text) {
+    const name = cpeFormatted(text), row = await lookup("cpe", name);
+    if (row) return [row[0], row[1] ? "cpe_deprecated" : "cpe_exact"];
+    const f = name.split(/(?<!\\):/).map(x => x === "*" || x === "-" ? x : x.replace(/\\(.)/g, "$1"));
+    const [, , part, vendor, product, ver, update, edition, language, swEdition, targetSw, targetHw] = f;
+    const pair = await lookup("pair", vendor + ":" + product);
+    let slug = pair ? pair[0] : slugify(part === "h" ? vendor + "_" + product : product), ns = pair && pair[1] ? pair[1] : "-";
+    let version = ver === "*" ? "*" : ver === "-" ? "" : (update !== "*" && update !== "-" ? ver + "-" + update : ver);
+    let ed = swEdition !== "*" && swEdition !== "-" ? swEdition : edition;
+    const branch = ns === "-" && branches.find(b => b[1] === slug && b[2].toLowerCase() === (ed || "").toLowerCase());
+    if (branch) { slug = branch[0]; ed = "*"; }
+    const q = [["lang", language], ["edition", ed], ["tsw", targetSw], ["arch", targetHw]].filter(([, v]) => v && v !== "*" && v !== "-").map(([k, v]) => k + "=" + v);
+    return [`usi:-:${ns}:-:${slug}` + (version ? ":" + version : "") + (q.length ? "?" + q.join("&") : ""), pair ? "cpe_pair" : "cpe_unknown"];
+  }
+
+  async function direct(text) {
+    const low = text.toLowerCase();
+    if (/^kb\s?\d{6,8}$/.test(low)) {
+      const number = "KB" + low.replace(/\D/g, ""), doc = await lookup("kb", number);
+      return [item("usi:patch:microsoft:-:" + number, "", "update", doc ? "" : "kb_unknown", { title: number, detail: doc ? doc.pr.join(", ") : "" })];
+    }
+    try {
+      let usi, how, kind;
+      if (low.startsWith("usi:")) {
+        const head = text.split("?")[0], p = head.split(":");
+        if (p.length < 5) throw new Error("an identifier has at least five fields: usi:type:namespace:release:name");
+        const n = normalize(p[1].toLowerCase(), p[2], p[3], p[4], p.slice(5).join(":"));
+        usi = n.base + (n.version ? ":" + n.version : "") + (text.includes("?") ? text.slice(text.indexOf("?")) : ""); how = "usi"; kind = "USI";
+        const q = usi.split(":");
+        if (q[1] === "-" && renamed[q[4]]) { q[4] = renamed[q[4]]; usi = q.join(":"); how = "renamed"; }
+      } else if (low.startsWith("pkg:")) {
+        const n = fromPurl(text); usi = n.base + (n.version ? ":" + n.version : ""); how = "purl"; kind = "Package URL";
+      } else if (low.startsWith("cpe:")) {
+        [usi, how] = await fromCpe(text); kind = "CPE";
+      } else return null;
+      const cut = usi.indexOf("?"), head = cut < 0 ? usi : usi.slice(0, cut), p = head.split(":");
+      return [item(p.slice(0, 5).join(":") + (cut < 0 ? "" : usi.slice(cut)), p.slice(5).join(":"), kind, how)];
+    } catch (e) { return error(text, e.message); }
+  }
+
+  async function products(query, out) {
+    const key = compact(query), found = new Map(), via = new Map(), known = new Map();
+    ((await lookup("name", key)) || []).forEach(s => found.set(s, 0));
+    synonyms.filter(s => s[0] === key).forEach(([, slug, name, kind]) => { found.set(slug, 0); via.set(slug, [name, kind]); });
+    const w = words(query);
+    if (w.length) {
+      const pivot = w.reduce((a, b) => b.length > a.length ? b : a);
+      for (const e of (await get("search/" + pivot.slice(0, 2) + ".json")) || []) {
+        const tokens = e[1].split(" ");
+        if (!w.every((x, i) => i === w.length - 1 ? tokens.some(t => t.startsWith(x)) : tokens.includes(x))) continue;
+        known.set(e[0], e);
+        if (e[6] && !found.has(e[0])) via.set(e[0], [e[6], (synonyms.find(s => s[1] === e[0] && s[2] === e[6]) || [])[3] || "other name"]);
+        if (!found.has(e[0])) found.set(e[0], 1);
+      }
+    }
+    for (const [slug, parent] of branches) if (found.get(parent) === 0 && found.get(slug) !== 0) found.set(slug, 0.5);
+    const asked = new Set(w);
+    await Promise.all([...found.keys()].map(async slug => {
+      let e = known.get(slug);
+      if (!e) { const m = await lookup("meta", "usi:-:-:-:" + slug); if (!m) return; e = [slug, "", m[2], m[1], m[3], m[0], "", m[4]]; }
+      const [, , names, cls, winget, label] = e, rank = found.get(slug), plain = compact(slug) === key;
+      const extra = [...new Set(words(label + " " + slug))].filter(x => !asked.has(x)).length;
+      const it = { base: "usi:-:-:-:" + slug, kind: { a: "application", o: "operating system", h: "hardware" }[cls] || "product", type: "-", title: slug.replace(/_/g, " "),
+        detail: label + " - " + (names ? names + " name(s) in NVD" : "not in NVD") + (winget ? ", in winget" : ""),
+        _score: [rank < 1 ? rank : 2, plain ? 0 : 1, names ? 0 : 1, -Math.min(names, 500) - (winget ? 200 : 0), extra] };
+      describe(it, slug);
+      if (e[7]) it.status = e[7];
+      if (via.has(slug) && !plain) it.via = { name: via.get(slug)[0], kind: via.get(slug)[1] };
+      out.set(it.base, it);
+    }));
+  }
+  // Other names and branches of a product, from the two small files read at start.
+  function describe(it, slug) {
+    it.aka = synonyms.filter(s => s[1] === slug).map(s => ({ name: s[2], kind: s[3] }));
+    const note = synonyms.find(s => s[1] === slug && s[4]); it.note = note ? note[4] : null;
+    it.branches = branches.filter(b => b[1] === slug).map(b => ({ product: b[0], label: b[2] }));
+    const of = branches.find(b => b[0] === slug); if (of) it.branch_of = { product: of[1], label: of[2], note: of[3] };
+  }
+  async function packages(query, out) {
+    const name = query.trim(), lower = name.toLowerCase(), tries = [];
+    for (const type of DISTRO) for (const n of new Set([name, lower])) tries.push([`${type}:*:${n}`, type, "*", n]);
+    const scoped = name.startsWith("@") && name.includes("/"), cut = name.lastIndexOf("/"), module = cut > 0 ? name.slice(0, cut) : "", last = name.slice(cut + 1);
+    for (const type of ["gem", "cargo"]) tries.push([`${type}:-:${module && !scoped ? last : name}`, type, "-", module && !scoped ? last : name]);
+    if (module && !scoped) tries.push([`golang:${module}:${last}`, "golang", module, last]);
+    tries.push([`pypi:-:${lower.replace(/[-_.]+/g, "-")}`, "pypi", "-", lower.replace(/[-_.]+/g, "-")]);
+    tries.push(scoped ? [`npm:${module}:${last}`, "npm", module, last] : [`npm:-:${name}`, "npm", "-", name]);
+    await Promise.all(tries.map(async ([key, type, ns, pkg]) => {
+      const doc = await lookup("pkg", key);
+      if (!doc) return;
+      if (doc.g) {
+        const total = doc.g.reduce((n, g) => n + g[2].length, 0), base = `usi:${type}:*:*:${pkg}`;
+        out.set(base, { base, kind: "package", type, title: pkg, detail: `${type} package in ${doc.g.length} distribution release(s), ${total} version(s)`, _score: [1, 0, 0, -total, 0] });
+      } else {
+        const base = `usi:${type}:${ns}:-:${pkg}`, title = (ns !== "-" ? ns + "/" : "") + pkg;
+        out.set(base, { base, kind: "module", type, title, detail: doc.v ? `${REG[type]}, ${doc.v.length} version(s)` : `${REG[type]}; versions are read from the registry on demand`,
+          _score: doc.v ? [1, 1, 0, -doc.v.length, 0] : [1, 2, 0, 0, 0] });
+      }
+    }));
+  }
+  async function liveVersions(f) {
+    const full = f.ns !== "-" ? f.ns + "/" + f.name : f.name;
+    try {
+      if (f.type === "pypi") return Object.keys((await (await fetch(`https://pypi.org/pypi/${encodeURIComponent(f.name)}/json`)).json()).releases || {});
+      if (f.type === "npm") return Object.keys((await (await fetch(`https://registry.npmjs.org/${encodeURIComponent(full).replace(/^%40/, "@")}`, { headers: { Accept: "application/vnd.npm.install-v1+json" } })).json()).versions || {});
+      if (f.type === "golang") return (await (await fetch(`https://proxy.golang.org/${full.replace(/[A-Z]/g, c => "!" + c.toLowerCase())}/@v/list`)).text()).split(/\s+/).filter(Boolean);
+    } catch (e) { return null; }
+    return null;
+  }
+  // Characters a version may hold as they are; any other is percent-encoded, as the reference implementation writes it.
+  const VERSION_SAFE = /[A-Za-z0-9\-._~+@\/:^()!,]/;
+  const encodeVersion = v => [...v].map(c => VERSION_SAFE.test(c) ? c : [...new TextEncoder().encode(c)].map(b => "%" + b.toString(16).toUpperCase().padStart(2, "0")).join("")).join("");
+  return {
+    // The final identifier, in canonical form: case rules of the type, zero epoch dropped, version encoded.
+    build(base, version, namespace, release) {
+      const cut = base.indexOf("?"), query = cut < 0 ? "" : base.slice(cut), p = (cut < 0 ? base : base.slice(0, cut)).split(":");
+      if (namespace) { p[2] = namespace; p[3] = release || "-"; }
+      const typed = version.trim();
+      if (typed === "-") return { error: "a version is never '-': leave it empty for the product itself" };
+      const n = normalize(p[1], p[2], p[3], p[4], typed);
+      return { usi: n.base + (n.version ? ":" + encodeVersion(n.version) : "") + query };
+    },
+    async start() {
+      manifest = await get("manifest.json");
+      if (!manifest || !manifest.tables) throw new Error("no static data");
+      const moved = await get("renamed.json");
+      [synonyms, branches] = await Promise.all([get("synonyms.json"), get("branches.json")]);
+      (moved || []).forEach(r => { renamed[r.from] = r.to; });
+      return manifest;
+    },
+    async search(text) {
+      const query = text.split(/\s+/).filter(Boolean).join(" ");
+      if (!query) return [];
+      const d = await direct(query);
+      if (d) return d;
+      const out = new Map();
+      await Promise.all([products(query, out), packages(query, out)]);
+      return [...out.values()].sort((a, b) => cmp(a._score, b._score)).slice(0, 20);
+    },
+    async versions(it) {
+      const f = fields(it.base);
+      if (f.type === "-") {
+        if (!it.aka && f.ns === "-") describe(it, f.name);
+        const doc = await lookup("ver", f.base);
+        return { groups: [{ label: "", versions: (doc ? doc.v : []).map(([version, source]) => ({ version, source })) }] };
+      }
+      const doc = await lookup("pkg", pkgKey(f));
+      if (DISTRO.includes(f.type)) {
+        const groups = ((doc && doc.g) || []).filter(([ns, rel]) => (f.ns === "*" || f.ns === ns) && (f.rel === "*" || f.rel === rel));
+        return { groups: groups.map(([ns, rel, vs]) => ({ label: ns + " " + rel, namespace: ns, release: rel, versions: vs.map(([version, source]) => ({ version, source })) })) };
+      }
+      let listed = doc && doc.v ? doc.v : null, live = false;
+      if (!listed && ["pypi", "npm", "golang"].includes(f.type)) { listed = await liveVersions(f); live = listed !== null; if (listed) listed.sort(natural).reverse(); }
+      return { groups: [{ label: "", versions: (listed || []).map(version => ({ version, source: REG[f.type] || "" })) }], live };
+    },
+    async cpe(usi) {
+      const f = fields(usi), out = { usi, products: [], names: [], total: 0, related: null };
+      if (f.type !== "-") {
+        const doc = await lookup("pkg", pkgKey(f));
+        if (doc && doc.prod) { out.related = await this.cpe("usi:-:-:-:" + doc.prod[0]); out.related.basis = doc.prod[1]; }
+        return out;
+      }
+      const doc = await lookup("cpen", f.base);
+      if (!doc) return out;
+      out.products = doc.pairs.map(([cpe, names, deprecated]) => ({ cpe, names, deprecated_names: deprecated }));
+      const rows = doc.n[f.version] || [], more = rows.length && rows[rows.length - 1][0] === "+" ? rows.pop()[1] : 0;
+      out.names = rows.map(([cpe, deprecated]) => ({ cpe, deprecated: !!deprecated }));
+      out.total = more || out.names.length;
+      return out;
+    },
+    async related(usi) {
+      const f = fields(usi), out = { usi, product: null, packages: [], builds: [], patches: [], supersedes: [] };
+      if (DISTRO.includes(f.type) || ECO.includes(f.type)) {
+        const doc = await lookup("pkg", pkgKey(f));
+        if (doc && doc.prod) {
+          const from = f.version && DISTRO.includes(f.type) ? upstreamVersion(f.type, f.version) : f.version;
+          out.product = { usi: "usi:-:-:-:" + doc.prod[0] + (from ? ":" + from : ""), basis: doc.prod[1] };
+        }
+      } else if (f.type === "patch") {
+        const doc = await lookup("kb", f.name);
+        if (doc) { out.builds = doc.b; out.supersedes = doc.s; }
+      } else if (f.type === "-" && f.ns === "-") {
+        const doc = await lookup("ver", f.base);
+        if (doc && f.version) {
+          out.patches = (doc.p && doc.p[f.version]) || [];
+          const k = doc.k && doc.k[f.version];
+          if (k) { out.packages = k.u.map(([u, where]) => ({ usi: u, where })); out.packages_total = k.t; }
+        } else if (doc && doc.in) out.packaged_in = doc.in;
+      }
+      return out;
+    },
+    stats: () => manifest
+  };
+})();
+// Demonstration: the publisher's version a package is built from, read from the package version.
+function upstream(type, version) {
+  let v = version.replace(/^\d+:/, "");
+  if ((type === "deb" || type === "rpm") && v.includes("-")) v = v.slice(0, v.lastIndexOf("-"));
+  if (type === "apk") v = v.replace(/-r\d+$/, "");
+  return v.split(/[+~](?:dfsg|ds|repack|really|git|deb|ubuntu)/i)[0];
+}
+function demoRelated(usi) {
+  const p = usi.split("?")[0].split(":"), type = p[1], name = p[4], version = p.slice(5).join(":");
+  const out = { usi, product: null, packages: [], builds: [], patches: [], supersedes: [] };
+  if (type === "patch" && name === "KB5044284") { out.builds = [{ usi: "usi:-:-:-:windows_11_24h2:10.0.26100.2033", arch: ["arm64", "x64"] }]; out.supersedes = ["usi:patch:microsoft:-:KB5043080"]; }
+  else if (name === "windows_11_24h2" && version === "10.0.26100.2033") out.patches = ["usi:patch:microsoft:-:KB5044284"];
+  else if (["deb", "rpm", "apk"].includes(type) && DEMO.some(d => d.base === "usi:-:-:-:" + name)) out.product = { usi: "usi:-:-:-:" + name + (version ? ":" + upstream(type, version) : "") };
+  else if (["npm", "pypi", "gem", "cargo"].includes(type) && DEMO_CPE[demoProductOf(p)]) out.product = { usi: "usi:-:-:-:" + demoProductOf(p) + (version ? ":" + version : "") };
+  else if (type === "-") {
+    const all = [];
+    DEMO.filter(d => d.g && d.base.endsWith(":" + name)).forEach(d => d.g.forEach(([ns, rel, vs]) => vs.forEach(v => all.push({ ns, rel, t: d.base.split(":")[1], v }))));
+    if (version) out.packages = all.filter(x => upstream(x.t, x.v) === version).map(x => ({ usi: ["usi", x.t, x.ns, x.rel, name, x.v].join(":") }));
+    else out.packaged_in = [...new Set(all.map(x => x.ns + " " + x.rel))];
+    out.packages_total = out.packages.length;
+  }
+  return out;
+}
+// Demonstration: the CPE vendor/product pairs NVD uses for a few products.
+const DEMO_CPE = { firefox:["a:mozilla:firefox"], firefox_esr:["a:mozilla:firefox"], wireshark:["a:wireshark:wireshark","a:ethereal:ethereal"], esxi:["o:vmware:esxi","o:vmware:vsphere_esxi"],
+  acrobat_reader:["a:adobe:acrobat_reader","a:adobe:reader","a:adobe:adobe_reader"], "notepad++":["a:notepad-plus-plus:notepad\\+\\+","a:don_ho:notepad\\+\\+"], "7-zip":["a:7-zip:7-zip"],
+  curl:["a:haxx:curl","a:curl_project:curl"], fortinet_fortigate_60f:["h:fortinet:fortigate_60f"], sap_basis:["a:sap:basis","a:sap:sap_basis","a:sap:netweaver_application_server_abap"], openssl:["a:openssl:openssl"],
+  angular:["a:angular:angular|node.js"], express:["a:openjsf:express|node.js"], rails:["a:rubyonrails:rails"], nokogiri:["a:nokogiri:nokogiri"], requests:["a:python:requests"] };
+// The product a language package belongs to: for a scoped npm package, the scope names the project.
+const demoProductOf = p => { const scope = p[2].startsWith("@") ? p[2].slice(1) : null; return scope && DEMO_CPE[scope] ? scope : p[4]; };
+function demoCpe(usi) {
+  const parts = usi.split("?")[0].split(":"), pairs = DEMO_CPE[parts[4]] || [], version = parts.slice(5).join(":");
+  const make = (pair, v) => { const [name, platform] = pair.split("|"); return "cpe:2.3:" + name + ":" + v + ":*:*:*:*:" + (platform || "*") + ":*:*"; };
+  const found = { usi, products: pairs.map(p => ({ cpe: make(p, "*"), names: 0, deprecated_names: 0 })), names: [], total: 0, related: null };
+  if (parts[1] !== "-") { const related = demoCpe("usi:-:-:-:" + demoProductOf(parts)); return { usi, products: [], names: [], total: 0, related: related.products.length ? related : null }; }
+  if (version && pairs.length) { found.names = [{ cpe: make(pairs[0], version), deprecated: false }]; found.total = 1; }
+  return found;
+}
+
+// "About": each case is a title, the strings that show it, and what follows from it.
+const NOTATIONS = [
+  { name:"CPE 2.3", sample:"cpe:2.3:a:haxx:curl:8.5.0:*:*:*:*:*:*:*", key:"cpe", cases:[
+    ["cpe:2.3:a:notepad-plus-plus:notepad\\+\\+:1.0", "cpe:2.3:a:don_ho:notepad\\+\\+:1.0", "cpe:2.3:a:notepad_plus_plus:notepad\\+\\+:5.5"],
+    ["cpe:2.3:a:ethereal:ethereal:0.10.3", "cpe:2.3:a:wireshark:wireshark:1.0.0"],
+    ["cpe:2.3:a:git-scm:git:2.40.0", "cpe:2.3:a:jenkins:git:4.11.3"],
+    ["cpe:2.3:a:mozilla:firefox:91.9.1:*:*:*:esr:*:*:*", "cpe:2.3:a:mozilla:firefox_esr:91.9.1"],
+    ["cpe:2.3:a:haxx:curl:8.5.0"],
+    ["cpe:2.3:h:dell:latitude_7440:-", "cpe:2.3:o:dell:latitude_7440_firmware:1.12.0"],
+    [],
+    ["cpe:2.3:o:microsoft:windows_11_24h2:10.0.26100.2033:*:*:*:*:*:x64:*"],
+    ["cpe:2.3:a:sap:basis:7.57", "cpe:2.3:a:sap:sap_basis:757", "cpe:2.3:a:sap:netweaver_application_server_abap:sap_basis_757"] ], fix:[
+    ["usi:-:-:-:notepad++:1.0"], ["usi:-:-:-:wireshark:0.10.3"], ["usi:-:-:-:git:2.40.0", "usi:-:-:-:jenkins_git:4.11.3"], ["usi:-:-:-:firefox_esr:91.9.1"],
+    ["usi:deb:ubuntu:24.04:curl:8.5.0-2ubuntu10.6"], ["usi:-:dell_latitude_7440:-:firmware:1.12.0"], ["usi:-:-:-:sharex:22.5.0"],
+    ["usi:patch:microsoft:-:KB5044284", "usi:-:-:-:windows_11_24h2:10.0.26100.2033"], ["usi:-:-:-:sap_basis:757"] ] },
+  { name:"Package URL", sample:"pkg:deb/ubuntu/curl@8.5.0-2ubuntu10.6", key:"purl", cases:[
+    ["pkg:deb/debian/libtimedate-perl@2.3300-2", "pkg:deb/ubuntu/libtimedate-perl@2.3300-2"],
+    ["pkg:deb/debian/curl@7.50.3-1?distro=jessie", "pkg:deb/debian/curl@7.50.3-1?distro=debian-8"],
+    ["pkg:generic/curl@8.18.0"],
+    ["pkg:deb/ubuntu/curl@8.5.0-2ubuntu10.6", "pkg:rpm/redhat/curl@8.12.1-9.el10_3"],
+    ["pkg:rpm/rocky/openssl@3.5.9-1.el9_9?epoch=1"],
+    [] ], fix:[
+    ["usi:deb:debian:12:libtimedate-perl:2.3300-2", "usi:deb:debian:*:libtimedate-perl:2.3300-2"], ["usi:deb:debian:8:curl:7.50.3-1"], ["usi:-:-:-:curl:8.18.0"],
+    ["usi:deb:ubuntu:24.04:curl:8.5.0-2ubuntu10.6", "usi:rpm:rhel:10:curl:8.12.1-9.el10_3", "usi:-:-:-:curl"], ["usi:rpm:rocky:9:openssl:1:3.5.9-1.el9_9"],
+    ["usi:-:-:-:windows_11_24h2:10.0.26100.2033?arch=x64", "usi:patch:microsoft:-:KB5044284"] ] },
+  { name:"SWID", sample:"ISO/IEC 19770-2", key:"swid", cases:[
+    [],
+    ['tagId="75b8c285-fa7b-485b-b199-4745e3004d0d"'],
+    ['<SoftwareIdentity name="Enterprise Server" version="1.0.0" tagId="…">'] ], fix:[
+    ["usi:deb:debian:12:curl:7.88.1-10+deb12u15"], ["usi:-:-:-:firefox:140.0"], ["usi:-:-:-:firefox:140.0?arch=x64&lang=fr"] ] }
+];
+const ONLY = [["usi:-:-:-:sharex:22.5.0"], ["usi:appx:-:-:microsoft.windowscalculator"], ["usi:patch:microsoft:-:KB5044284"], ["usi:deb:*:*:libtimedate-perl:2.3300-2"], ["usi:patch:sap:-:3594142"]];
+const LIMITS = [["usi:x-private:-:-:contoso_payroll:2.1"], ["usi:pypi:-:-:requests:2.32.3"], ["usi:-:-:-:curl:8.5.0"], ["usi:deb:ubuntu:24.04:curl:8.5.0-2ubuntu10.6", "usi:-:-:-:curl:8.5.0"], []];
+function caseGrid(key, list, fixes) {
+  const grid = el("div", "cases");
+  list.forEach((codes, i) => {
+    const c = el("div", "case"); c.append(el("b", null, t[key + (i + 1) + "t"]));
+    codes.forEach(code => c.append(code.startsWith("usi:") ? paint(el("span", "id"), code) : el("code", null, code)));
+    c.append(el("span", "why", t[key + (i + 1) + "n"]));
+    if (fixes && fixes[i]) {  // what USI writes for the same case, and what it still depends on
+      const fix = el("div", "fix"); fix.append(el("span", "lbl", t.inUsi));
+      fixes[i].forEach(code => fix.append(paint(el("span", "id"), code)));
+      fix.append(el("span", "why", t[key + (i + 1) + "u"])); c.append(fix);
+    }
+    grid.append(c);
+  });
+  return grid;
+}
+function drawAbout() {
+  $("words").replaceChildren(...[["wProduct", "usi:-:-:-:curl:8.5.0"], ["wPackage", "usi:deb:ubuntu:24.04:curl:8.5.0-2ubuntu10.6"]].map(([key, id]) => {
+    const card = el("div", "card"); card.append(el("h3", null, t[key + "T"]), paint(el("div", "id"), id), el("p", null, t[key + "N"])); return card;
+  }));
+  $("notations").replaceChildren(...NOTATIONS.map(n => {
+    const box = el("div", "notation"), head = el("div", "n-head");
+    head.append(el("h3", null, n.name), el("code", null, n.sample));
+    box.append(head, el("div", "lbl", t.doesWell), el("p", null, t[n.key + "Good"]), el("div", "lbl", t.stops));
+    if (t[n.key + "Note"]) box.append(el("p", null, t[n.key + "Note"]));
+    box.append(caseGrid(n.key, n.cases, n.fix));
+    return box;
+  }));
+  [["only", ONLY], ["limits", LIMITS]].forEach(([id, list]) => {
+    const box = el("div", "notation"), head = el("div", "n-head"); head.append(el("h3", null, t[id + "Title"]));
+    box.append(head, el("p", null, t[id + "Lead"]), caseGrid(id === "only" ? "only" : "lim", list));
+    $(id).replaceChildren(box);
+  });
+}
+function setLang(next) {
+  lang = next; t = T[lang];
+  try { localStorage.setItem("usi-lang", lang); } catch (e) { /* the choice is just not remembered */ }
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach(e => { e.textContent = t[e.dataset.t]; });
+  document.querySelectorAll("[data-lang]").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === lang ? "true" : "false"));
+  $("q").placeholder = t.placeholder;
+  $("examples").replaceChildren(...EXAMPLES.map(([key, id]) => { const tr = el("tr"), td = el("td"); td.append(paint(el("span", "id"), id)); tr.append(el("td", null, t[key]), td); return tr; }));
+  drawAbout();
+  if (lastItems) draw(lastItems); else { $("results").replaceChildren(el("li", "empty", t.hint)); }
+  if (current) show(current); else $("side").replaceChildren(el("div", "empty", t.choose));
+  stats();
+}
+document.querySelectorAll("[data-lang]").forEach(b => b.addEventListener("click", () => setLang(b.dataset.lang)));
+
+$("q").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(search, 180); });
+async function search() {
+  const text = $("q").value.trim(), mine = ++seq;
+  if (!text) { lastItems = null; $("results").replaceChildren(el("li", "empty", t.hint)); return; }
+  let items = [];
+  try { items = await ask.search(text); } catch (e) { items = []; }
+  if (mine !== seq) return;
+  draw(items);
+  if (items.length === 1 && items[0].direct) { show(items[0]); const only = $("results").querySelector("li.res"); if (only) only.classList.add("on"); }
+}
+function draw(items) {
+  lastItems = items;
+  if (!items.length) { $("results").replaceChildren(el("li", "empty", t.none)); return; }
+  $("results").replaceChildren(...items.map(item => {
+    if (item.error) { const bad = el("li", "empty"); bad.append(el("div", "title", item.title), el("div", null, item.detail)); return bad; }
+    const li = el("li", "res"); li.tabIndex = 0;
+    const head = el("div"); head.append(el("span", "title", item.title), el("span", "tag", t[item.kind] || item.kind));
+    if (item.status === "provisional") head.append(el("span", "tag", t.provisional));
+    li.append(head);
+    if (item.via) li.append(el("div", "via", "↳ " + item.via.name + " : " + t[item.via.kind]));
+    if (item.branch_of) li.append(el("div", "via", "↳ " + t.branchof + " " + item.branch_of.product + " (" + item.branch_of.label + ")"));
+    li.append(paint(el("div", "id"), item.base + (item.version ? ":" + item.version : "")), el("div", "detail", t[item.how] || item.detail));
+    if (current && current.base === item.base) li.classList.add("on");
+    const open = () => { $("results").querySelectorAll(".on").forEach(e => e.classList.remove("on")); li.classList.add("on"); show(item); };
+    li.addEventListener("click", open); li.addEventListener("keydown", e => { if (e.key === "Enter") open(); });
+    return li;
+  }));
+}
+async function show(item) {
+  current = item;
+  let data;
+  try { data = await ask.versions(item); } catch (e) { data = { groups: [] }; }
+  if (current !== item) return;
+  const answer = el("div", "blk"), id = el("div", "id"), note = el("div", "hint"), actions = el("div", "row");
+  const copy = el("button", "btn primary", t.copy), done = el("span", "ok"); copy.type = "button";
+  actions.append(copy, done); answer.append(id, note, actions);
+  const names = el("div", "blk");
+  if (item.status) names.append(el("div", "hint", item.status === "reviewed" ? t.reviewedName : t.provisionalHint));
+  if (item.aka && item.aka.length) { names.append(el("div", "lbl", t.aka), el("div", null, item.aka.map(a => a.name + " (" + t[a.kind] + ")").join(", "))); if (item.note) names.append(el("div", "hint", item.note)); }
+  if (item.branch_of) names.append(el("div", "lbl", t.branchof + " " + item.branch_of.product + " (" + item.branch_of.label + ")"), el("div", "hint", t.branchhint));
+  if (item.branches && item.branches.length) names.append(el("div", "lbl", t.branches), el("div", null, item.branches.map(b => b.product + " (" + b.label + ")").join(", ")), el("div", "hint", t.branchhint));
+  const pick = el("div", "blk"), row = el("div", "row"), version = el("input"); version.id = "version"; version.placeholder = "1.2.3"; version.autocomplete = "off";
+  const label = el("label", "lbl", t.version); label.htmlFor = "version"; pick.append(label, row);
+  const places = data.groups.filter(g => g.namespace); let distro = null;
+  if (places.length) { distro = el("select"); distro.id = "distro"; distro.setAttribute("aria-label", t.distro); distro.append(new Option(t.distro + " : " + t.any, "")); places.forEach(g => distro.append(new Option(g.label, g.namespace + "|" + g.release))); row.append(distro); }
+  row.append(version);
+  if (item.version) version.value = item.version;
+  const list = el("div", "versions");
+  const refresh = async () => {
+    const [namespace, release] = (distro && distro.value ? distro.value : "|").split("|");
+    let built; try { built = await ask.build(item.base, version.value, namespace, release); } catch (e) { built = { error: String(e) }; }
+    if (built.usi) paint(id, built.usi); else id.textContent = t.invalid + " " + built.error;
+    note.textContent = built.usi && !version.value.trim() ? t.without : ""; done.textContent = "";
+    list.querySelectorAll(".on").forEach(e => e.classList.remove("on"));
+    offerCpe(built.usi);
+    drawLinks(built.usi);
+  };
+  // Links are not synonyms: each side is a thing of its own, and a click opens it.
+  const linkBox = el("div", "blk");
+  let linkSeq = 0;
+  const jump = usi => { const a = el("a", "id jump"); a.href = "#search"; paint(a, usi); a.addEventListener("click", e => { e.preventDefault(); $("q").value = usi; search(); scrollTo({ top: 0, behavior: "smooth" }); }); return a; };
+  const drawLinks = async usi => {
+    const mine = ++linkSeq;
+    if (!usi) { linkBox.replaceChildren(); return; }
+    let found; try { found = await ask.related(usi); } catch (e) { found = null; }
+    if (mine !== linkSeq) return;
+    linkBox.replaceChildren();
+    if (!found) return;
+    const add = (label, nodes, hint) => { linkBox.append(el("div", "lbl", label), ...nodes); if (hint) linkBox.append(el("div", "hint", hint)); };
+    if (found.product) add(t.relProduct, [jump(found.product.usi)], t.relProductHint);
+    if (found.builds && found.builds.length) add(t.relBuilds, found.builds.map(b => b.usi ? jump(b.usi) : el("div", null, b.product + " " + b.build)));
+    if (found.supersedes && found.supersedes.length) add(t.relSupersedes, found.supersedes.slice(0, 5).map(x => x.startsWith("usi:") ? jump(x) : el("div", null, x)));
+    if (found.patches && found.patches.length) add(t.relPatches, found.patches.slice(0, 8).map(jump));
+    if (found.packages && found.packages.length) add(t.relPackages + " (" + (found.packages_total || found.packages.length) + ")", found.packages.slice(0, 10).map(x => jump(x.usi)),
+      found.packages_total > 10 ? "+ " + (found.packages_total - 10) + " " + t.more : "");
+    if (found.packaged_in && found.packaged_in.length) add(t.relPackagedIn + " " + found.packaged_in.length + " " + t.relPackagedHint, [el("div", "hint", found.packaged_in.slice(0, 12).join(", ") + (found.packaged_in.length > 12 ? "…" : ""))]);
+    if (linkBox.childNodes.length) linkBox.prepend(el("div", "lbl strong", t.links));
+  };
+  // The CPE names are listed on request, for the identifier shown at that moment.
+  const offerCpe = usi => {
+    cpeSeq++;
+    cpeBox.replaceChildren();
+    if (!usi) return;
+    const button = el("button", "btn", t.listCpe); button.type = "button"; button.id = "list-cpe";
+    button.addEventListener("click", () => drawCpe(usi));
+    cpeBox.append(el("div", "row").appendChild(button).parentNode);
+  };
+  // Every NVD CPE name associated with the identifier shown above.
+  const cpeBox = el("div", "blk");
+  let cpeSeq = 0;
+  const drawCpe = async usi => {
+    const mine = ++cpeSeq;
+    if (!usi) { cpeBox.replaceChildren(); return; }
+    let found; try { found = await ask.cpe(usi); } catch (e) { found = null; }
+    if (mine !== cpeSeq) return;
+    cpeBox.replaceChildren(el("div", "lbl", t.cpeTitle));
+    const shown = found && found.related ? found.related : found;
+    if (!shown || !shown.products.length) { cpeBox.append(el("div", "hint", t.cpeNone)); return; }
+    if (found.related) { cpeBox.append(el("div", "hint", t.cpeRelated)); cpeBox.append(paint(el("div", "id"), found.related.usi)); }
+    cpeBox.append(el("div", "hint", t.cpeProduct));
+    shown.products.forEach(p => cpeBox.append(el("code", "cpe", p.cpe)));
+    if (found.related) return;
+    const versioned = usi.split("?")[0].split(":").length > 5;
+    if (versioned && !shown.names.length) { cpeBox.append(el("div", "hint", t.cpeNoVersion)); return; }
+    if (shown.names.length) {
+      cpeBox.append(el("div", "hint", t.cpeVersion + " (" + shown.total + ")"));
+      shown.names.slice(0, 12).forEach(n => { const line = el("code", "cpe", n.cpe); if (n.deprecated) line.append(el("span", "src", "  " + t.deprecated)); cpeBox.append(line); });
+      if (shown.total > 12) cpeBox.append(el("div", "hint", "+ " + (shown.total - 12) + " " + t.more));
+    }
+  };
+  const drawVersions = () => {
+    const chosen = distro && distro.value ? distro.value : null;
+    const groups = data.groups.filter(g => !chosen || (g.namespace + "|" + g.release) === chosen);
+    list.replaceChildren();
+    if (!groups.reduce((n, g) => n + g.versions.length, 0)) { list.append(el("div", "empty", live ? t.noversions : t.demoNoVersions)); return; }
+    groups.forEach(g => {
+      list.append(el("h4", null, (g.label || t.known) + " (" + g.versions.length + ")" + (data.live ? ", " + t.live : "")));
+      g.versions.slice(0, 400).forEach(v => {
+        const line = el("div", "v-line"); line.append(el("code", null, v.version), el("span", "src", v.source));
+        line.addEventListener("click", async () => { if (distro && g.namespace) distro.value = g.namespace + "|" + g.release; version.value = v.version; await refresh(); line.classList.add("on"); });
+        list.append(line);
+      });
+    });
+  };
+  version.addEventListener("input", refresh);
+  if (distro) distro.addEventListener("change", () => { drawVersions(); refresh(); });
+  copy.addEventListener("click", () => {
+    const fallback = () => { const range = document.createRange(); range.selectNodeContents(id); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(range); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(id.textContent).then(() => { done.textContent = t.copied; }, fallback); else fallback();
+  });
+  $("side").replaceChildren(answer, ...(names.childNodes.length ? [names] : []), pick, list, linkBox, cpeBox);
+  drawVersions(); refresh();
+}
+function stats() {
+  const say = s => { $("stats").textContent = t.updated + " " + (s.last_sync || "?") + ". " + s.summary + "."; };
+  if (mode === "static") say(S.stats());
+  else if (mode === "live") api("api/stats", {}).then(say, () => {});
+  else $("stats").textContent = "";
+}
+["firefox", "ethereal", "broadcom esxi", "adobe reader", "openssl", "rails", "@angular/core", "KB5044284", "sap basis", "fortigate 60f", "cpe:2.3:a:haxx:curl:8.18.0", "pkg:gem/rails@8.1.4"].forEach(word => {
+  const b = el("button", null, word); b.type = "button";
+  b.addEventListener("click", () => { $("q").value = word; search(); $("q").focus(); });
+  $("tries").append(b);
+});
+paint($("anatomy-id"), "usi:deb:ubuntu:24.04:curl:8.5.0-2ubuntu10.6");
+paint($("syn-id"), "usi:-:-:-:wireshark:0.99.0");
+paint($("br-id"), "usi:-:-:-:firefox_esr:140.5.0");
+setLang(lang);
+// The bar wraps on narrow screens: keep its real height for the scroll offset of the sections.
+const measureBar = () => document.documentElement.style.setProperty("--bar", document.querySelector("header.bar").offsetHeight + "px");
+measureBar(); addEventListener("resize", measureBar);
+// With the dictionary behind the page (server, or static files next to it), search it; otherwise show the demonstration data.
+fetch("api/stats").then(r => { if (!r.ok) throw 0; return r.json(); }).then(() => { mode = "live"; },
+  () => S.start().then(() => { mode = "static"; }, () => { mode = "demo"; }))
+  .then(() => { live = mode !== "demo"; $("demo").hidden = live; stats(); })
+  .finally(async () => { $("q").value = "firefox"; await search(); if (lastItems && lastItems.length) { show(lastItems[0]); const first = $("results").querySelector("li.res"); if (first) first.classList.add("on"); } });
+</script>

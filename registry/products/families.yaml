@@ -1,0 +1,84 @@
+# Family rules: display names of components that belong to a known product.
+#
+# An installer often registers a product as several entries ("Microsoft Visual
+# C++ 2022 X64 Minimum Runtime", "... Additional Runtime"). Each rule gives the
+# product such entries belong to. "match" is a regular expression applied to the
+# display name once its version, architecture and language have been removed,
+# in lowercase. "version: keep" means the entry carries the version of the
+# product; "drop" means its own version says nothing about the product's.
+#
+# Only public product names appear here.
+
+families:
+  - match: '^microsoft visual c\+\+ \d{4}(-\d{4})?( (x64|x86|arm64))? .*(runtime|redistributable)'
+    product: visual_c++_redistributable
+    version: keep
+  - match: '^microsoft \.net (host|runtime|apphost pack|targeting pack|sdk|toolset|workload|templates)\b'
+    product: dotnet
+    version: keep
+  - match: '^microsoft (windows desktop runtime|asp\.net core .*(shared framework|runtime|targeting pack|hosting bundle))'
+    product: dotnet
+    version: keep
+  - match: '^microsoft \.net framework .*(sdk|targeting pack|multi-targeting pack|developer pack|language pack)'
+    product: dotnet_framework
+    version: drop
+  - match: '^office \d+ click-to-run .*component'
+    product: microsoft_office
+    version: keep
+  - match: '^microsoft office .*\bmui\b'
+    product: microsoft_office
+    version: keep
+  - match: '^microsoft teams meeting add-in'
+    product: teams
+    version: drop
+  - match: '^teams machine-wide installer'
+    product: teams
+    version: drop
+  - match: '^microsoft windows desktop targeting pack'
+    product: dotnet
+    version: keep
+  - match: '^microsoft\.net\.(sdk|workload)\..*manifest'
+    product: dotnet
+    version: drop
+  - match: '^microsoft office (components|proofing|proof|professional|professionnel|standard|korrekturhilfen|home and|famille)\b'
+    product: microsoft_office
+    version: keep
+  - match: '^microsoft (outlook|word|excel|powerpoint|access|publisher|onenote|infopath|groove|lync|dcf|osm|oms)\b.*\bmui\b'
+    product: microsoft_office
+    version: keep
+  # Proofing tools, whose name is translated.
+  - match: '(outils de v.rification linguistique|herramientas de correcci.n|taalprogramma.s|korrekturhilfen).*microsoft office'
+    product: microsoft_office
+    version: keep
+  - match: '^configuration manager client'
+    product: endpoint_configuration_manager
+    version: keep
+  # The Python installer registers one entry per feature.
+  - match: '^python (executables|development libraries|standard library|core interpreter|pip bootstrap|documentation|tcl/tk support|test suite|add to path|launcher|utility scripts)'
+    product: python
+    version: drop
+  # "Java 8 Update 451" is Oracle's JRE 1.8.0_451.
+  - match: '^java (\d+) update (\d+)'
+    product: oracle_jre
+    version: '1.{1}.0_{2}'
+  - match: '^mozilla maintenance service'
+    product: firefox
+    version: drop
+  - match: '^crowdstrike (windows sensor|device control|sensor platform|firmware analysis)'
+    product: falcon
+    version: drop
+  - match: '^citrix (authentication manager|web helper|desktop lock|browser content redirection plug-in|workspace ?\(\w+\))'
+    product: workspace_app
+    version: drop
+  - match: '^forticlient vpn'
+    product: forticlient
+    version: keep
+  - match: '^putty release'
+    product: putty
+    version: keep
+  - match: '^npcap oem'
+    product: npcap
+    version: keep
+  - match: '^zscaler$'
+    product: client_connector
+    version: keep

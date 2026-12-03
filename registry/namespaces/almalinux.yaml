@@ -1,0 +1,10 @@
+id: almalinux
+name: AlmaLinux
+family: rpm
+purl: {type: rpm, namespace: almalinux}
+osv_ecosystem: AlmaLinux
+os_names: [AlmaLinux]
+release_components: 1
+releases: {"8": null, "9": null, "10": null}
+rebuild_of: rhel
+version_tags: ['\.alma(?:\.|$)']

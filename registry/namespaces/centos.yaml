@@ -1,0 +1,12 @@
+id: centos
+name: CentOS Linux
+family: rpm
+purl: {type: rpm, namespace: centos}
+osv_ecosystem: null
+os_names: [CentOS Linux, CentOS]
+# CentOS Stream also reports ID=centos but is a different lineage (ahead of
+# RHEL). It is not modelled yet; do not resolve Stream hosts to this namespace.
+release_components: 1
+releases: {"7": null, "8": null}
+rebuild_of: rhel
+version_tags: ['\.centos(?:\.|$)']

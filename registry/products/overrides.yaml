@@ -1,0 +1,28 @@
+# Reviewed naming decisions. They win over the automatic rules of
+# src/usi/index/naming.py. Keep this file short: every line is a human decision
+# and must say why.
+
+# NVD "vendor:product" -> product name.
+cpe:
+  # "ios" alone would be Cisco's operating system, the most numerous under that
+  # string, while everyone reads it as Apple's.
+  "cisco:ios": cisco_ios
+  "apple:iphone_os": ios
+  # Sun's Java became Oracle's: one product line, two vendors in NVD. The name
+  # keeps the publisher because OpenJDK builds from other publishers are
+  # different products.
+  "sun:jre": oracle_jre
+  "oracle:jre": oracle_jre
+  "sun:jdk": oracle_jdk
+  "oracle:jdk": oracle_jdk
+  # Jetty moved from Mortbay to the Eclipse Foundation.
+  "mortbay:jetty": jetty
+  "eclipse:jetty": jetty
+
+# Words that never name a product on their own, whoever uses them.
+generic:
+  [server, client, agent, manager, framework, api, core, sdk, app, application, plugin, console, portal, platform,
+   cms, desktop, mobile, web, gateway, controller, connector, driver, firmware, software, tools, toolkit, utility,
+   utilities, service, services, system, suite, studio, engine, library, module, runtime, kernel, shell, editor,
+   viewer, player, reader, browser, launcher, installer, updater, backup, monitor, dashboard, admin, frontend,
+   backend, proxy, router, switch, camera, printer, scanner, storage, database, analytics, security, enterprise]

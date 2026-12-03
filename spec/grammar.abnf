@@ -1,0 +1,48 @@
+; USI (Uniform Software Identifier), version 1.
+; ABNF per RFC 5234. Test vectors: spec/vectors/ident.json.
+
+usi         = "usi:" type ":" namespace ":" release ":" name [ ":" version ] [ "?" qualifiers ]
+
+type        = "-" / ( lowalpha *( lowalnum / "." / "+" / "-" ) )
+                                              ; "-": named by the USI registry (a product)
+                                              ; otherwise a type of spec/types.json, "x-..." for private use
+namespace   = "-" / field                     ; "-": not applicable
+release     = "-" / field
+name        = field                           ; never "-"
+version     = 1*( fchar / ":" / "^" / "(" / ")" / "!" / "," )   ; never "-"
+
+field       = 1*fchar
+fchar       = ALPHA / DIGIT / "-" / "." / "_" / "~" / "+" / "@" / "/" / pct
+
+qualifiers  = qualifier *( "&" qualifier )    ; sorted by key, each key at most once
+qualifier   = qkey "=" 1*( fchar / ":" )
+qkey        = lowalpha *( lowalnum / "." / "_" / "-" )
+
+pct         = "%" 2HEXDIG                     ; UTF-8 byte, uppercase hex in canonical form
+lowalpha    = %x61-7A
+lowalnum    = lowalpha / DIGIT
+
+; A pattern has the same grammar, and any of type, namespace, release, name and
+; version may be the single character "*" (any value, or unknown). An identifier
+; never contains a field equal to "*".
+;
+; Parsing
+;   1. Reject a string longer than 2048 characters.
+;   2. Cut at the first "?": the right part is the qualifier list.
+;   3. Split the left part on ":" at most 5 times. The sixth field, if any, is
+;      the version and keeps its own ":" (a dpkg or rpm epoch, a digest).
+;   4. A field that is exactly "-" is "not applicable"; exactly "*" is the
+;      pattern wildcard. Percent-decode every other field and qualifier value.
+;
+; Writing
+;   - Every character outside the sets above is percent-encoded.
+;   - A value that is literally "-" is written "%2D", a literal "*" "%2A".
+;   - Outside the version, ":" is always "%3A". In the version "%3A" is accepted
+;     on input and written ":".
+;
+; "usi", the type and qualifier keys are case-insensitive and lowercase in
+; canonical form. The case of the other fields is defined per type in
+; spec/types.json.
+;
+; Embedding: a USI placed inside a URL must be percent-encoded as a whole
+; ("+", "?", "&", "/" and "*" have another meaning there).

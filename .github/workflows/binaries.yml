@@ -1,0 +1,72 @@
+# Single-file executables of the tool, attached to the release of a version tag.
+#
+#   usi-windows-x64.exe   built on Windows
+#   usi-linux-x64         built on Rocky Linux 8 (glibc 2.28): runs on RHEL/Rocky/Alma 8+,
+#                         Debian 10+, Ubuntu 18.04+ and their derivatives
+#
+# Neither needs Python nor the dictionary. The Windows file is not signed yet:
+# SmartScreen warns on first launch.
+name: binaries
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pyinstaller pyyaml pytest
+      - run: python -m pytest -q
+      - run: python tools/build_binary.py --dist dist
+      - run: |
+          dist/usi.exe from-purl "pkg:deb/debian/curl@7.88.1-10+deb12u15?distro=debian-12"
+          dist/usi.exe scan -o dist/scan-sample.json
+          Move-Item dist/usi.exe dist/usi-windows-x64.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: usi-windows-x64
+          path: dist/usi-windows-x64.exe
+
+  linux:
+    runs-on: ubuntu-latest
+    container: rockylinux:8
+    steps:
+      - run: dnf install -y python3.11 python3.11-pip git binutils
+      - uses: actions/checkout@v4
+      - run: python3.11 -m pip install pyinstaller pyyaml pytest
+      - run: python3.11 -m pytest -q
+      - run: python3.11 tools/build_binary.py --dist dist
+      - run: |
+          dist/usi from-purl "pkg:rpm/redhat/openssl@3.5.9-1.el9_9?epoch=1&distro=rhel-9"
+          dist/usi scan -o dist/scan-sample.json
+          mv dist/usi dist/usi-linux-x64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: usi-linux-x64
+          path: dist/usi-linux-x64
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [windows, linux]
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: |
+          cd dist && sha256sum usi-* > SHA256SUMS
+          gh release view "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || \
+            gh release create "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --notes "usi scan, conversions and search, in one file. See README."
+          gh release upload "$GITHUB_REF_NAME" -R "$GITHUB_REPOSITORY" usi-* SHA256SUMS --clobber

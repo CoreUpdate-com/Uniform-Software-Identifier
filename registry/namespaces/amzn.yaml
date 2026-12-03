@@ -1,0 +1,9 @@
+id: amzn
+name: Amazon Linux
+family: rpm
+purl: {type: rpm, namespace: amzn}
+osv_ecosystem: null
+os_names: [Amazon Linux]
+release_components: 1
+releases: {"2": null, "2023": null}
+version_tags: ['\.amzn\d+']

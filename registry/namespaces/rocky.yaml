@@ -1,0 +1,10 @@
+id: rocky
+name: Rocky Linux
+family: rpm
+purl: {type: rpm, namespace: rocky}
+osv_ecosystem: Rocky Linux
+os_names: [Rocky Linux]
+release_components: 1
+releases: {"8": null, "9": null, "10": null}
+rebuild_of: rhel
+version_tags: ['\.rocky(?:\.|$)']

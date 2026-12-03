@@ -1,0 +1,677 @@
+{
+ "comment": "Package URL 'validate' tests (input -> canonical PURL) from https://github.com/package-url/purl-spec (MIT licence). USI must convert each canonical PURL to an identifier and back without loss.",
+ "validate": [
+  {
+   "input": "pkg:alpm/arch/pacman@6.0.1-1?arch=x86_64",
+   "canonical": "pkg:alpm/arch/pacman@6.0.1-1?arch=x86_64"
+  },
+  {
+   "input": "pkg:alpm/arch/python-pip@21.0-1?arch=any",
+   "canonical": "pkg:alpm/arch/python-pip@21.0-1?arch=any"
+  },
+  {
+   "input": "pkg:alpm/arch/containers-common@1:0.47.4-4?arch=x86_64",
+   "canonical": "pkg:alpm/arch/containers-common@1:0.47.4-4?arch=x86_64"
+  },
+  {
+   "input": "pkg:apk/alpine/curl@7.83.0-r0?arch=x86",
+   "canonical": "pkg:apk/alpine/curl@7.83.0-r0?arch=x86"
+  },
+  {
+   "input": "pkg:apk/alpine/apk@2.12.9-r3?arch=x86",
+   "canonical": "pkg:apk/alpine/apk@2.12.9-r3?arch=x86"
+  },
+  {
+   "input": "pkg:bazel/rules_java@7.8.0?repository_url=https://bcr.bazel.build/",
+   "canonical": "pkg:bazel/rules_java@7.8.0?repository_url=https:%2F%2Fbcr.bazel.build%2F"
+  },
+  {
+   "input": "pkg:bazel/rules_java@7.8.0?repository_url=https://example.org/bazel-registry/",
+   "canonical": "pkg:bazel/rules_java@7.8.0?repository_url=https:%2F%2Fexample.org%2Fbazel-registry%2F"
+  },
+  {
+   "input": "pkg:bazel/curl@8.8.0.bcr.1",
+   "canonical": "pkg:bazel/curl@8.8.0.bcr.1"
+  },
+  {
+   "input": "pkg:bazel/Curl@8.8.0.bcr.1",
+   "canonical": "pkg:bazel/Curl@8.8.0.bcr.1"
+  },
+  {
+   "input": "pkg:bazel/rules_java@8.5.0#java/runfiles",
+   "canonical": "pkg:bazel/rules_java@8.5.0#java/runfiles"
+  },
+  {
+   "input": "pkg:bazel/rules_java@8.5.0#java/runfiles:runfiles",
+   "canonical": "pkg:bazel/rules_java@8.5.0#java/runfiles:runfiles"
+  },
+  {
+   "input": "pkg:bazel/rules_go@0.48.0#go",
+   "canonical": "pkg:bazel/rules_go@0.48.0#go"
+  },
+  {
+   "input": "pkg:bitbucket/birKenfeld/pyGments-main@244fd47e07d1014f0aed9c",
+   "canonical": "pkg:bitbucket/birkenfeld/pygments-main@244fd47e07d1014f0aed9c"
+  },
+  {
+   "input": "pkg:bitbucket/birkenfeld/pygments-main@244fd47e07d1014f0aed9c",
+   "canonical": "pkg:bitbucket/birkenfeld/pygments-main@244fd47e07d1014f0aed9c"
+  },
+  {
+   "input": "pkg:bitnami/wordpress?distro=debian-12",
+   "canonical": "pkg:bitnami/wordpress?distro=debian-12"
+  },
+  {
+   "input": "pkg:bitnami/wordpress@6.2.0?distro=debian-12",
+   "canonical": "pkg:bitnami/wordpress@6.2.0?distro=debian-12"
+  },
+  {
+   "input": "pkg:bitnami/wordpress@6.2.0?arch=arm64&distro=debian-12",
+   "canonical": "pkg:bitnami/wordpress@6.2.0?arch=arm64&distro=debian-12"
+  },
+  {
+   "input": "pkg:bitnami/wordpress@6.2.0?arch=arm64&distro=photon-4",
+   "canonical": "pkg:bitnami/wordpress@6.2.0?arch=arm64&distro=photon-4"
+  },
+  {
+   "input": "pkg:brew/sqlite@3.43.2",
+   "canonical": "pkg:brew/sqlite@3.43.2"
+  },
+  {
+   "input": "pkg:brew/SQLite@3.43.2",
+   "canonical": "pkg:brew/sqlite@3.43.2"
+  },
+  {
+   "input": "pkg:brew/go",
+   "canonical": "pkg:brew/go"
+  },
+  {
+   "input": "pkg:brew/postgresql%4012@12.17",
+   "canonical": "pkg:brew/postgresql%4012@12.17"
+  },
+  {
+   "input": "pkg:brew/homebrew/core/sqlite@3.43.2",
+   "canonical": "pkg:brew/homebrew/core/sqlite@3.43.2"
+  },
+  {
+   "input": "pkg:brew/Homebrew/Core/sqlite@3.43.2",
+   "canonical": "pkg:brew/homebrew/core/sqlite@3.43.2"
+  },
+  {
+   "input": "pkg:brew/some-org/some-tap/some-app@1.2.3?repository_url=https:%2F%2Fgithub.com%2Fsome-org%2Fhomebrew-some-tap.git",
+   "canonical": "pkg:brew/some-org/some-tap/some-app@1.2.3?repository_url=https:%2F%2Fgithub.com%2Fsome-org%2Fhomebrew-some-tap.git"
+  },
+  {
+   "input": "pkg:brew/node@20@20.10.0",
+   "canonical": "pkg:brew/node%4020@20.10.0"
+  },
+  {
+   "input": "pkg:brew/homebrew/cask/firefox@120.0",
+   "canonical": "pkg:brew/homebrew/cask/firefox@120.0"
+  },
+  {
+   "input": "pkg:cargo/rand@0.7.2",
+   "canonical": "pkg:cargo/rand@0.7.2"
+  },
+  {
+   "input": "pkg:cargo/clap@2.33.0",
+   "canonical": "pkg:cargo/clap@2.33.0"
+  },
+  {
+   "input": "pkg:cargo/structopt@0.3.11",
+   "canonical": "pkg:cargo/structopt@0.3.11"
+  },
+  {
+   "input": "pkg:chrome-extension/dncgedbnidfkppmdgfgidcepclnokpkb@6.0.2.3611",
+   "canonical": "pkg:chrome-extension/dncgedbnidfkppmdgfgidcepclnokpkb@6.0.2.3611"
+  },
+  {
+   "input": "pkg:chrome-extension/kanfjhdeebkfgkbmnfknhejpadhlmiab@0.6",
+   "canonical": "pkg:chrome-extension/kanfjhdeebkfgkbmnfknhejpadhlmiab@0.6"
+  },
+  {
+   "input": "pkg:chrome-extension/dlpngalgnefjeiefhmpklpfiohadpglk",
+   "canonical": "pkg:chrome-extension/dlpngalgnefjeiefhmpklpfiohadpglk"
+  },
+  {
+   "input": "pkg:cocoapods/AFNetworking@4.0.1",
+   "canonical": "pkg:cocoapods/AFNetworking@4.0.1"
+  },
+  {
+   "input": "pkg:cocoapods/MapsIndoors@3.24.0",
+   "canonical": "pkg:cocoapods/MapsIndoors@3.24.0"
+  },
+  {
+   "input": "pkg:cocoapods/ShareKit@2.0#Twitter",
+   "canonical": "pkg:cocoapods/ShareKit@2.0#Twitter"
+  },
+  {
+   "input": "pkg:cocoapods/GoogleUtilities@7.5.2#NSData+zlib",
+   "canonical": "pkg:cocoapods/GoogleUtilities@7.5.2#NSData%2Bzlib"
+  },
+  {
+   "input": "pkg:composer/guzzlehttp/promises@2.0.2",
+   "canonical": "pkg:composer/guzzlehttp/promises@2.0.2"
+  },
+  {
+   "input": "pkg:composer/Laravel/Laravel@5.5.0",
+   "canonical": "pkg:composer/laravel/laravel@5.5.0"
+  },
+  {
+   "input": "pkg:composer/laravel/laravel@5.5.0",
+   "canonical": "pkg:composer/laravel/laravel@5.5.0"
+  },
+  {
+   "input": "pkg:conan/cctz@2.3",
+   "canonical": "pkg:conan/cctz@2.3"
+  },
+  {
+   "input": "pkg:conan/bincrafters/cctz@2.3?channel=stable",
+   "canonical": "pkg:conan/bincrafters/cctz@2.3?channel=stable"
+  },
+  {
+   "input": "pkg:conan/openssl@3.0.3",
+   "canonical": "pkg:conan/openssl@3.0.3"
+  },
+  {
+   "input": "pkg:conan/openssl.org/openssl@3.0.3?user=bincrafters&channel=stable",
+   "canonical": "pkg:conan/openssl.org/openssl@3.0.3?channel=stable&user=bincrafters"
+  },
+  {
+   "input": "pkg:conan/openssl.org/openssl@3.0.3?arch=x86_64&build_type=Debug&compiler=Visual%20Studio&compiler.runtime=MDd&compiler.version=16&os=Windows&shared=True&rrev=93a82349c31917d2d674d22065c7a9ef9f380c8e&prev=b429db8a0e324114c25ec387bfd8281f330d7c5c",
+   "canonical": "pkg:conan/openssl.org/openssl@3.0.3?arch=x86_64&build_type=Debug&compiler=Visual%20Studio&compiler.runtime=MDd&compiler.version=16&os=Windows&prev=b429db8a0e324114c25ec387bfd8281f330d7c5c&rrev=93a82349c31917d2d674d22065c7a9ef9f380c8e&shared=True"
+  },
+  {
+   "input": "pkg:conda/absl-py@0.4.1?build=py36h06a4308_0&channel=main&subdir=linux-64&type=tar.bz2",
+   "canonical": "pkg:conda/absl-py@0.4.1?build=py36h06a4308_0&channel=main&subdir=linux-64&type=tar.bz2"
+  },
+  {
+   "input": "pkg:cpan/DROLSKY/DateTime@1.55",
+   "canonical": "pkg:cpan/DROLSKY/DateTime@1.55"
+  },
+  {
+   "input": "pkg:cpan/GDT/URI-PackageURL",
+   "canonical": "pkg:cpan/GDT/URI-PackageURL"
+  },
+  {
+   "input": "pkg:cpan/OALDERS/libwww-perl@6.76",
+   "canonical": "pkg:cpan/OALDERS/libwww-perl@6.76"
+  },
+  {
+   "input": "pkg:cpan/DROLSKY/DateTime@1.55?repository_url=backpan.perl.org",
+   "canonical": "pkg:cpan/DROLSKY/DateTime@1.55?repository_url=backpan.perl.org"
+  },
+  {
+   "input": "pkg:cpan/DateTime@1.55?author=DROLSKY",
+   "canonical": "pkg:cpan/DateTime@1.55?author=DROLSKY"
+  },
+  {
+   "input": "pkg:cpan/DateTime@1.55",
+   "canonical": "pkg:cpan/DateTime@1.55"
+  },
+  {
+   "input": "pkg:cpan/URI-PackageURL",
+   "canonical": "pkg:cpan/URI-PackageURL"
+  },
+  {
+   "input": "pkg:cpan/libwww-perl@6.76?author=OALDERS",
+   "canonical": "pkg:cpan/libwww-perl@6.76?author=OALDERS"
+  },
+  {
+   "input": "pkg:cpan/DateTime@1.55?author=DROLSKY&repository_url=backpan.perl.org",
+   "canonical": "pkg:cpan/DateTime@1.55?author=DROLSKY&repository_url=backpan.perl.org"
+  },
+  {
+   "input": "pkg:cran/A3@0.9.1",
+   "canonical": "pkg:cran/A3@0.9.1"
+  },
+  {
+   "input": "pkg:cran/A3@1.0.0",
+   "canonical": "pkg:cran/A3@1.0.0"
+  },
+  {
+   "input": "pkg:cran/rJava@1.0-4",
+   "canonical": "pkg:cran/rJava@1.0-4"
+  },
+  {
+   "input": "pkg:cran/caret@6.0-88",
+   "canonical": "pkg:cran/caret@6.0-88"
+  },
+  {
+   "input": "pkg:deb/debian/curl@7.50.3-1?arch=i386&distro=jessie",
+   "canonical": "pkg:deb/debian/curl@7.50.3-1?arch=i386&distro=jessie"
+  },
+  {
+   "input": "pkg:deb/debian/dpkg@1.19.0.4?arch=amd64&distro=stretch",
+   "canonical": "pkg:deb/debian/dpkg@1.19.0.4?arch=amd64&distro=stretch"
+  },
+  {
+   "input": "pkg:deb/ubuntu/dpkg@1.19.0.4?arch=amd64",
+   "canonical": "pkg:deb/ubuntu/dpkg@1.19.0.4?arch=amd64"
+  },
+  {
+   "input": "pkg:deb/debian/attr@1:2.4.47-2?arch=source",
+   "canonical": "pkg:deb/debian/attr@1:2.4.47-2?arch=source"
+  },
+  {
+   "input": "pkg:deb/debian/attr@1:2.4.47-2%2Bb1?arch=amd64",
+   "canonical": "pkg:deb/debian/attr@1:2.4.47-2%2Bb1?arch=amd64"
+  },
+  {
+   "input": "pkg:docker/customer/dockerimage@sha256%3A244fd47e07d1004f0aed9c?repository_url=gcr.io",
+   "canonical": "pkg:docker/customer/dockerimage@sha256:244fd47e07d1004f0aed9c?repository_url=gcr.io"
+  },
+  {
+   "input": "pkg:docker/customer/dockerimage@sha256:244fd47e07d1004f0aed9c?repository_url=gcr.io",
+   "canonical": "pkg:docker/customer/dockerimage@sha256:244fd47e07d1004f0aed9c?repository_url=gcr.io"
+  },
+  {
+   "input": "pkg:docker/cassandra@latest",
+   "canonical": "pkg:docker/cassandra@latest"
+  },
+  {
+   "input": "pkg:docker/smartentry/debian@dc437cc87d10",
+   "canonical": "pkg:docker/smartentry/debian@dc437cc87d10"
+  },
+  {
+   "input": "pkg:docker/customer/dockerimage@sha256:244fd47e07d10?repository_url=gcr.io",
+   "canonical": "pkg:docker/customer/dockerimage@sha256:244fd47e07d10?repository_url=gcr.io"
+  },
+  {
+   "input": "pkg:gem/jruby-launcher@1.1.2?Platform=java",
+   "canonical": "pkg:gem/jruby-launcher@1.1.2?platform=java"
+  },
+  {
+   "input": "pkg:gem/jruby-launcher@1.1.2?platform=java",
+   "canonical": "pkg:gem/jruby-launcher@1.1.2?platform=java"
+  },
+  {
+   "input": "pkg:gem/ruby-advisory-db-check@0.12.4",
+   "canonical": "pkg:gem/ruby-advisory-db-check@0.12.4"
+  },
+  {
+   "input": "pkg:generic/openssl@1.1.10g",
+   "canonical": "pkg:generic/openssl@1.1.10g"
+  },
+  {
+   "input": "pkg:generic/openssl@1.1.10g?download_url=https://openssl.org/source/openssl-1.1.0g.tar.gz&checksum=sha256:de4d501267da",
+   "canonical": "pkg:generic/openssl@1.1.10g?checksum=sha256:de4d501267da&download_url=https:%2F%2Fopenssl.org%2Fsource%2Fopenssl-1.1.0g.tar.gz"
+  },
+  {
+   "input": "pkg:generic/bitwarderl?vcs_url=git%2Bhttps://git.fsfe.org/dxtr/bitwarderl%40cc55108da32",
+   "canonical": "pkg:generic/bitwarderl?vcs_url=git%2Bhttps:%2F%2Fgit.fsfe.org%2Fdxtr%2Fbitwarderl%40cc55108da32"
+  },
+  {
+   "input": "pkg:git/github/Package-url/purl-Spec@244fd47e07d1004f0aed9c",
+   "canonical": "pkg:git/github/package-url/purl-spec@244fd47e07d1004f0aed9c"
+  },
+  {
+   "input": "pkg:git/codeberg.org/forgejo/forgejo@a72d2c07cfca03b55371089de6aa230d8c951fa0",
+   "canonical": "pkg:git/codeberg.org/forgejo/forgejo@a72d2c07cfca03b55371089de6aa230d8c951fa0"
+  },
+  {
+   "input": "pkg:git/codeberg.org/forgejo/forgejo@a72d2c07cfca03b55371089de6aa230d8c951fa0#options/locale_readme.md",
+   "canonical": "pkg:git/codeberg.org/forgejo/forgejo@a72d2c07cfca03b55371089de6aa230d8c951fa0#options/locale_readme.md"
+  },
+  {
+   "input": "pkg:github/Package-url/purl-Spec@244fd47e07d1004f0aed9c",
+   "canonical": "pkg:github/package-url/purl-spec@244fd47e07d1004f0aed9c"
+  },
+  {
+   "input": "pkg:github/package-url/purl-spec@244fd47e07d1004f0aed9c",
+   "canonical": "pkg:github/package-url/purl-spec@244fd47e07d1004f0aed9c"
+  },
+  {
+   "input": "pkg:github/package-url/purl-spec@244fd47e07d1004",
+   "canonical": "pkg:github/package-url/purl-spec@244fd47e07d1004"
+  },
+  {
+   "input": "pkg:github/package-url/purl-spec@244fd47e07d1004#everybody/loves/dogs",
+   "canonical": "pkg:github/package-url/purl-spec@244fd47e07d1004#everybody/loves/dogs"
+  },
+  {
+   "input": "pkg:GOLANG/google.golang.org/genproto#/googleapis/api/annotations/",
+   "canonical": "pkg:golang/google.golang.org/genproto#googleapis/api/annotations"
+  },
+  {
+   "input": "pkg:golang/google.golang.org/genproto#googleapis/api/annotations",
+   "canonical": "pkg:golang/google.golang.org/genproto#googleapis/api/annotations"
+  },
+  {
+   "input": "pkg:GOLANG/google.golang.org/genproto@abcdedf#/googleapis/api/annotations/",
+   "canonical": "pkg:golang/google.golang.org/genproto@abcdedf#googleapis/api/annotations"
+  },
+  {
+   "input": "pkg:golang/google.golang.org/genproto@abcdedf#googleapis/api/annotations",
+   "canonical": "pkg:golang/google.golang.org/genproto@abcdedf#googleapis/api/annotations"
+  },
+  {
+   "input": "pkg:golang/github.com/gorilla/context@234fd47e07d1004f0aed9c",
+   "canonical": "pkg:golang/github.com/gorilla/context@234fd47e07d1004f0aed9c"
+  },
+  {
+   "input": "pkg:golang/github.com/gorilla/context@234fd47e07d1004f0aed9c#api",
+   "canonical": "pkg:golang/github.com/gorilla/context@234fd47e07d1004f0aed9c#api"
+  },
+  {
+   "input": "pkg:hackage/AC-HalfInteger@1.2.1",
+   "canonical": "pkg:hackage/AC-HalfInteger@1.2.1"
+  },
+  {
+   "input": "pkg:hackage/a50@0.5",
+   "canonical": "pkg:hackage/a50@0.5"
+  },
+  {
+   "input": "pkg:hackage/3d-graphics-examples@0.0.0.2",
+   "canonical": "pkg:hackage/3d-graphics-examples@0.0.0.2"
+  },
+  {
+   "input": "pkg:hex/jason@1.1.2",
+   "canonical": "pkg:hex/jason@1.1.2"
+  },
+  {
+   "input": "pkg:hex/acme/foo@2.3.",
+   "canonical": "pkg:hex/acme/foo@2.3."
+  },
+  {
+   "input": "pkg:hex/phoenix_html@2.13.3#priv/static/phoenix_html.js",
+   "canonical": "pkg:hex/phoenix_html@2.13.3#priv/static/phoenix_html.js"
+  },
+  {
+   "input": "pkg:hex/bar@1.2.3?repository_url=https://myrepo.example.com",
+   "canonical": "pkg:hex/bar@1.2.3?repository_url=https:%2F%2Fmyrepo.example.com"
+  },
+  {
+   "input": "pkg:huggingface/distilbert/distilbert-base-uncased@043235d6088ecd3dd5fb5ca3592b6913fd516027",
+   "canonical": "pkg:huggingface/distilbert/distilbert-base-uncased@043235d6088ecd3dd5fb5ca3592b6913fd516027"
+  },
+  {
+   "input": "pkg:huggingface/microsoft/deberta-v3-base@559062ad13d311b87b2c455e67dcd5f1c8f65111?repository_url=https://hub-ci.huggingface.co",
+   "canonical": "pkg:huggingface/microsoft/deberta-v3-base@559062ad13d311b87b2c455e67dcd5f1c8f65111?repository_url=https:%2F%2Fhub-ci.huggingface.co"
+  },
+  {
+   "input": "pkg:huggingface/EleutherAI/gpt-neo-1.3B@797174552AE47F449AB70B684CABCB6603E5E85E",
+   "canonical": "pkg:huggingface/EleutherAI/gpt-neo-1.3B@797174552ae47f449ab70b684cabcb6603e5e85e"
+  },
+  {
+   "input": "pkg:huggingface/EleutherAI/gpt-neo-1.3B@797174552ae47f449ab70b684cabcb6603e5e85e",
+   "canonical": "pkg:huggingface/EleutherAI/gpt-neo-1.3B@797174552ae47f449ab70b684cabcb6603e5e85e"
+  },
+  {
+   "input": "pkg:julia/Dates@1.9.0?uuid=ade2ca70-3891-5945-98fb-dc099432e06a",
+   "canonical": "pkg:julia/Dates@1.9.0?uuid=ade2ca70-3891-5945-98fb-dc099432e06a"
+  },
+  {
+   "input": "pkg:julia/RegisterQD@0.3.1?repository_url=https://github.com/HolyLab/HolyLabRegistry&uuid=ac24ea0c-1830-11e9-18d4-81f172323054",
+   "canonical": "pkg:julia/RegisterQD@0.3.1?repository_url=https:%2F%2Fgithub.com%2FHolyLab%2FHolyLabRegistry&uuid=ac24ea0c-1830-11e9-18d4-81f172323054"
+  },
+  {
+   "input": "pkg:luarocks/luasocket@3.1.0-1",
+   "canonical": "pkg:luarocks/luasocket@3.1.0-1"
+  },
+  {
+   "input": "pkg:luarocks/hisham/luafilesystem@1.8.0-1",
+   "canonical": "pkg:luarocks/hisham/luafilesystem@1.8.0-1"
+  },
+  {
+   "input": "pkg:luarocks/username/packagename@0.1.0-1?repository_url=https://example.com/private_rocks_server/",
+   "canonical": "pkg:luarocks/username/packagename@0.1.0-1?repository_url=https:%2F%2Fexample.com%2Fprivate_rocks_server%2F"
+  },
+  {
+   "input": "pkg:maven/org.apache.commons/io@1.3.4",
+   "canonical": "pkg:maven/org.apache.commons/io@1.3.4"
+  },
+  {
+   "input": "pkg:maven/org.apache.commons/io",
+   "canonical": "pkg:maven/org.apache.commons/io"
+  },
+  {
+   "input": "pkg:Maven/org.apache.xmlgraphics/batik-anim@1.9.1?classifier=sources&repositorY_url=https://repo.spring.io/release",
+   "canonical": "pkg:maven/org.apache.xmlgraphics/batik-anim@1.9.1?classifier=sources&repository_url=https:%2F%2Frepo.spring.io%2Frelease"
+  },
+  {
+   "input": "pkg:maven/org.apache.xmlgraphics/batik-anim@1.9.1?classifier=sources&repository_url=repo.spring.io/release",
+   "canonical": "pkg:maven/org.apache.xmlgraphics/batik-anim@1.9.1?classifier=sources&repository_url=repo.spring.io%2Frelease"
+  },
+  {
+   "input": "pkg:Maven/org.apache.xmlgraphics/batik-anim@1.9.1?type=pom&repositorY_url=repo.spring.io/release",
+   "canonical": "pkg:maven/org.apache.xmlgraphics/batik-anim@1.9.1?repository_url=repo.spring.io%2Frelease&type=pom"
+  },
+  {
+   "input": "pkg:maven/org.apache.xmlgraphics/batik-anim@1.9.1?type=war&repository_url=https://repo.spring.io/release",
+   "canonical": "pkg:maven/org.apache.xmlgraphics/batik-anim@1.9.1?repository_url=https:%2F%2Frepo.spring.io%2Frelease&type=war"
+  },
+  {
+   "input": "pkg:Maven/net.sf.jacob-project/jacob@1.14.3?classifier=x86&type=dll",
+   "canonical": "pkg:maven/net.sf.jacob-project/jacob@1.14.3?classifier=x86&type=dll"
+  },
+  {
+   "input": "pkg:maven/net.sf.jacob-project/jacob@1.14.3?classifier=x86&type=dll",
+   "canonical": "pkg:maven/net.sf.jacob-project/jacob@1.14.3?classifier=x86&type=dll"
+  },
+  {
+   "input": "pkg:/maven/org.apache.commons/io",
+   "canonical": "pkg:maven/org.apache.commons/io"
+  },
+  {
+   "input": "pkg://maven/org.apache.commons/io",
+   "canonical": "pkg:maven/org.apache.commons/io"
+  },
+  {
+   "input": "pkg:///maven/org.apache.commons/io",
+   "canonical": "pkg:maven/org.apache.commons/io"
+  },
+  {
+   "input": "pkg:maven/HTTPClient/HTTPClient@0.3-3",
+   "canonical": "pkg:maven/HTTPClient/HTTPClient@0.3-3"
+  },
+  {
+   "input": "pkg:maven/mygroup/myartifact@1.0.0%20Final?mykey=my%20value",
+   "canonical": "pkg:maven/mygroup/myartifact@1.0.0%20Final?mykey=my%20value"
+  },
+  {
+   "input": "pkg:maven/org.apache.xmlgraphics/batik-anim@1.9.1",
+   "canonical": "pkg:maven/org.apache.xmlgraphics/batik-anim@1.9.1"
+  },
+  {
+   "input": "pkg:maven/org.apache.xmlgraphics/batik-anim@1.9.1?type=pom",
+   "canonical": "pkg:maven/org.apache.xmlgraphics/batik-anim@1.9.1?type=pom"
+  },
+  {
+   "input": "pkg:maven/org.apache.xmlgraphics/batik-anim@1.9.1?classifier=sources",
+   "canonical": "pkg:maven/org.apache.xmlgraphics/batik-anim@1.9.1?classifier=sources"
+  },
+  {
+   "input": "pkg:maven/org.apache.xmlgraphics/batik-anim@1.9.1?type=zip&classifier=dist",
+   "canonical": "pkg:maven/org.apache.xmlgraphics/batik-anim@1.9.1?classifier=dist&type=zip"
+  },
+  {
+   "input": "pkg:maven/net.sf.jacob-projec/jacob@1.14.3?classifier=x86&type=dll",
+   "canonical": "pkg:maven/net.sf.jacob-projec/jacob@1.14.3?classifier=x86&type=dll"
+  },
+  {
+   "input": "pkg:maven/net.sf.jacob-projec/jacob@1.14.3?classifier=x64&type=dll",
+   "canonical": "pkg:maven/net.sf.jacob-projec/jacob@1.14.3?classifier=x64&type=dll"
+  },
+  {
+   "input": "pkg:maven/groovy/groovy@1.0?repository_url=https://maven.google.com",
+   "canonical": "pkg:maven/groovy/groovy@1.0?repository_url=https:%2F%2Fmaven.google.com"
+  },
+  {
+   "input": "pkg:mlflow/CreditFraud@3?repository_url=https://adb-5245952564735461.0.azuredatabricks.net/api/2.0/mlflow",
+   "canonical": "pkg:mlflow/creditfraud@3?repository_url=https:%2F%2Fadb-5245952564735461.0.azuredatabricks.net%2Fapi%2F2.0%2Fmlflow"
+  },
+  {
+   "input": "pkg:mlflow/creditfraud@3?repository_url=https://adb-5245952564735461.0.azuredatabricks.net/api/2.0/mlflow",
+   "canonical": "pkg:mlflow/creditfraud@3?repository_url=https:%2F%2Fadb-5245952564735461.0.azuredatabricks.net%2Fapi%2F2.0%2Fmlflow"
+  },
+  {
+   "input": "pkg:mlflow/CreditFraud@3?repository_url=https://westus2.api.azureml.ms/mlflow/v1.0/subscriptions/a50f2011-fab8-4164-af23-c62881ef8c95/resourceGroups/TestResourceGroup/providers/Microsoft.MachineLearningServices/workspaces/TestWorkspace",
+   "canonical": "pkg:mlflow/CreditFraud@3?repository_url=https:%2F%2Fwestus2.api.azureml.ms%2Fmlflow%2Fv1.0%2Fsubscriptions%2Fa50f2011-fab8-4164-af23-c62881ef8c95%2FresourceGroups%2FTestResourceGroup%2Fproviders%2FMicrosoft.MachineLearningServices%2Fworkspaces%2FTestWorkspace"
+  },
+  {
+   "input": "pkg:mlflow/trafficsigns@10?model_uuid=36233173b22f4c89b451f1228d700d49&run_id=410a3121-2709-4f88-98dd-dba0ef056b0a&repository_url=https://adb-5245952564735461.0.azuredatabricks.net/api/2.0/mlflow",
+   "canonical": "pkg:mlflow/trafficsigns@10?model_uuid=36233173b22f4c89b451f1228d700d49&repository_url=https:%2F%2Fadb-5245952564735461.0.azuredatabricks.net%2Fapi%2F2.0%2Fmlflow&run_id=410a3121-2709-4f88-98dd-dba0ef056b0a"
+  },
+  {
+   "input": "pkg:mlflow/trafficsigns@10?model_uuid=36233173b22f4c89b451f1228d700d49&repository_url=https://adb-5245952564735461.0.azuredatabricks.net/api/2.0/mlflow&run_id=410a3121-2709-4f88-98dd-dba0ef056b0a",
+   "canonical": "pkg:mlflow/trafficsigns@10?model_uuid=36233173b22f4c89b451f1228d700d49&repository_url=https:%2F%2Fadb-5245952564735461.0.azuredatabricks.net%2Fapi%2F2.0%2Fmlflow&run_id=410a3121-2709-4f88-98dd-dba0ef056b0a"
+  },
+  {
+   "input": "pkg:mlflow/creditfraud@3?repository_url=https://westus2.api.azureml.ms/mlflow/v1.0/subscriptions/a50f2011-fab8-4164-af23-c62881ef8c95/resourceGroups/TestResourceGroup/providers/Microsoft.MachineLearningServices/workspaces/TestWorkspace",
+   "canonical": "pkg:mlflow/creditfraud@3?repository_url=https:%2F%2Fwestus2.api.azureml.ms%2Fmlflow%2Fv1.0%2Fsubscriptions%2Fa50f2011-fab8-4164-af23-c62881ef8c95%2FresourceGroups%2FTestResourceGroup%2Fproviders%2FMicrosoft.MachineLearningServices%2Fworkspaces%2FTestWorkspace"
+  },
+  {
+   "input": "pkg:npm/%40angular/animation@12.3.1",
+   "canonical": "pkg:npm/%40angular/animation@12.3.1"
+  },
+  {
+   "input": "pkg:npm/foobar@12.3.1",
+   "canonical": "pkg:npm/foobar@12.3.1"
+  },
+  {
+   "input": "pkg:npm/mypackage@12.4.5?vcs_url=git://host.com/path/to/repo.git%404345abcd34343",
+   "canonical": "pkg:npm/mypackage@12.4.5?vcs_url=git:%2F%2Fhost.com%2Fpath%2Fto%2Frepo.git%404345abcd34343"
+  },
+  {
+   "input": "pkg:npm/@babel/core#/googleapis/api/annotations/",
+   "canonical": "pkg:npm/%40babel/core#googleapis/api/annotations"
+  },
+  {
+   "input": "pkg:npm/core@2.0.1#/googleapis/api/annotations/",
+   "canonical": "pkg:npm/core@2.0.1#googleapis/api/annotations"
+  },
+  {
+   "input": "pkg:Nuget/EnterpriseLibrary.Common@6.0.1304",
+   "canonical": "pkg:nuget/EnterpriseLibrary.Common@6.0.1304"
+  },
+  {
+   "input": "pkg:nuget/EnterpriseLibrary.Common@6.0.1304",
+   "canonical": "pkg:nuget/EnterpriseLibrary.Common@6.0.1304"
+  },
+  {
+   "input": "pkg:oci/debian@sha256%3A244fd47e07d10?repository_url=docker.io/library/debian&arch=amd64&tag=latest",
+   "canonical": "pkg:oci/debian@sha256:244fd47e07d10?arch=amd64&repository_url=docker.io%2Flibrary%2Fdebian&tag=latest"
+  },
+  {
+   "input": "pkg:oci/debian@sha256%3A244fd47e07d10?repository_url=ghcr.io/debian&tag=bullseye",
+   "canonical": "pkg:oci/debian@sha256:244fd47e07d10?repository_url=ghcr.io%2Fdebian&tag=bullseye"
+  },
+  {
+   "input": "pkg:oci/static@sha256%3A244fd47e07d10?repository_url=gcr.io/distroless/static&tag=latest",
+   "canonical": "pkg:oci/static@sha256:244fd47e07d10?repository_url=gcr.io%2Fdistroless%2Fstatic&tag=latest"
+  },
+  {
+   "input": "pkg:oci/hello-wasm@sha256%3A244fd47e07d10?tag=v1",
+   "canonical": "pkg:oci/hello-wasm@sha256:244fd47e07d10?tag=v1"
+  },
+  {
+   "input": "pkg:opam/conex@1.0.0",
+   "canonical": "pkg:opam/conex@1.0.0"
+  },
+  {
+   "input": "pkg:otp/asn1@5.4.1?arch=amd64&platform=linux&repository_url=https://github.com/erlang/otp&vcs_url=git%2Bhttps://github.com/erlang/otp.git#src/asn1ct.erl",
+   "canonical": "pkg:otp/asn1@5.4.1?arch=amd64&platform=linux&repository_url=https:%2F%2Fgithub.com%2Ferlang%2Fotp&vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Ferlang%2Fotp.git#src/asn1ct.erl"
+  },
+  {
+   "input": "pkg:otp/hex@2.1.1",
+   "canonical": "pkg:otp/hex@2.1.1"
+  },
+  {
+   "input": "pkg:pub/characters@1.2.0",
+   "canonical": "pkg:pub/characters@1.2.0"
+  },
+  {
+   "input": "pkg:pub/flutter@0.0.0",
+   "canonical": "pkg:pub/flutter@0.0.0"
+  },
+  {
+   "input": "pkg:PYPI/Django_package@1.11.1.dev1",
+   "canonical": "pkg:pypi/django-package@1.11.1.dev1"
+  },
+  {
+   "input": "pkg:pypi/django-package@1.11.1.dev1",
+   "canonical": "pkg:pypi/django-package@1.11.1.dev1"
+  },
+  {
+   "input": "pkg:pypi/django@1.11.1",
+   "canonical": "pkg:pypi/django@1.11.1"
+  },
+  {
+   "input": "pkg:pypi/django@1.11.1?file_name=Django-1.11.1.tar.gz",
+   "canonical": "pkg:pypi/django@1.11.1?file_name=Django-1.11.1.tar.gz"
+  },
+  {
+   "input": "pkg:pypi/django@1.11.1?file_name=Django-1.11.1-py2.py3-none-any.whl",
+   "canonical": "pkg:pypi/django@1.11.1?file_name=Django-1.11.1-py2.py3-none-any.whl"
+  },
+  {
+   "input": "pkg:pypi/django-allauth@12.23",
+   "canonical": "pkg:pypi/django-allauth@12.23"
+  },
+  {
+   "input": "pkg:pypi/My.PyPI_.--._Package@1.11.1.dev1",
+   "canonical": "pkg:pypi/my-pypi-package@1.11.1.dev1"
+  },
+  {
+   "input": "pkg:qpkg/blackberry/com.qnx.sdp@7.0.0.SGA201702151847",
+   "canonical": "pkg:qpkg/blackberry/com.qnx.sdp@7.0.0.SGA201702151847"
+  },
+  {
+   "input": "pkg:qpkg/blackberry/com.qnx.qnx710.foo.bar.qux@0.0.4.01449T202205040833L",
+   "canonical": "pkg:qpkg/blackberry/com.qnx.qnx710.foo.bar.qux@0.0.4.01449T202205040833L"
+  },
+  {
+   "input": "pkg:Rpm/fedora/curl@7.50.3-1.fc25?Arch=i386&Distro=fedora-25",
+   "canonical": "pkg:rpm/fedora/curl@7.50.3-1.fc25?arch=i386&distro=fedora-25"
+  },
+  {
+   "input": "pkg:rpm/fedora/curl@7.50.3-1.fc25?arch=i386&distro=fedora-25",
+   "canonical": "pkg:rpm/fedora/curl@7.50.3-1.fc25?arch=i386&distro=fedora-25"
+  },
+  {
+   "input": "pkg:rpm/fedora/centerim@4.22.10-1.el6?arch=i686&epoch=1&distro=fedora-25",
+   "canonical": "pkg:rpm/fedora/centerim@4.22.10-1.el6?arch=i686&distro=fedora-25&epoch=1"
+  },
+  {
+   "input": "pkg:swid/Acme/example.com/Enterprise+Server@1.0.0?tag_id=75b8c285-fa7b-485b-b199-4745e3004d0d",
+   "canonical": "pkg:swid/Acme/example.com/Enterprise%2BServer@1.0.0?tag_id=75b8c285-fa7b-485b-b199-4745e3004d0d"
+  },
+  {
+   "input": "pkg:swid/Fedora@29?tag_id=org.fedoraproject.Fedora-29",
+   "canonical": "pkg:swid/Fedora@29?tag_id=org.fedoraproject.Fedora-29"
+  },
+  {
+   "input": "pkg:swid/Adobe+Systems+Incorporated/Adobe+InDesign@CC?tag_id=CreativeCloud-CS6-Win-GM-MUL",
+   "canonical": "pkg:swid/Adobe%2BSystems%2BIncorporated/Adobe%2BInDesign@CC?tag_id=CreativeCloud-CS6-Win-GM-MUL"
+  },
+  {
+   "input": "pkg:swift/github.com/Alamofire/Alamofire@5.4.3",
+   "canonical": "pkg:swift/github.com/Alamofire/Alamofire@5.4.3"
+  },
+  {
+   "input": "pkg:swift/github.com/RxSwiftCommunity/RxFlow@2.12.4",
+   "canonical": "pkg:swift/github.com/RxSwiftCommunity/RxFlow@2.12.4"
+  },
+  {
+   "input": "pkg:vcpkg/zlib@1.3.1?triplet=x64-linux&vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fmicrosoft%2Fvcpkg%40b5d3197b1a8a3f4c2d9e0f1a2b3c4d5e6f708192",
+   "canonical": "pkg:vcpkg/zlib@1.3.1?triplet=x64-linux&vcs_url=git%2Bhttps:%2F%2Fgithub.com%2Fmicrosoft%2Fvcpkg%40b5d3197b1a8a3f4c2d9e0f1a2b3c4d5e6f708192"
+  },
+  {
+   "input": "pkg:vcpkg/bzip2@1.0.8?port_version=6",
+   "canonical": "pkg:vcpkg/bzip2@1.0.8?port_version=6"
+  },
+  {
+   "input": "pkg:vscode-extension/redhat/java@1.46.2025091308",
+   "canonical": "pkg:vscode-extension/redhat/java@1.46.2025091308"
+  },
+  {
+   "input": "pkg:vscode-extension/redhat/java@1.46.2025091308?platform=linux-x64",
+   "canonical": "pkg:vscode-extension/redhat/java@1.46.2025091308?platform=linux-x64"
+  },
+  {
+   "input": "pkg:vscode-extension/ms-python/python",
+   "canonical": "pkg:vscode-extension/ms-python/python"
+  }
+ ]
+}

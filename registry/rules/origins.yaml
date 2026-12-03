@@ -1,0 +1,49 @@
+# Third-party package origins. A package matched here was not built by the
+# distribution. Its identifier does not change: the origin is reported as the
+# "origin" qualifier and recorded in the dictionary (spec/semantics.md, section 4).
+# Rules are evidence-based version or name markers; "family" restricts a rule.
+# This is a stopgap until repository indices confirm origins (basis "index").
+origins:
+  - id: docker
+    name: Docker Inc. repositories (download.docker.com)
+    name_regex: '^(?:docker-ce(?:-cli|-rootless-extras)?|containerd\.io|docker-(?:buildx|compose|scan|model)-plugin)$'
+  - id: nodesource
+    name: NodeSource Node.js distributions
+    version_regex: 'nodesource\d*'
+  - id: sury
+    name: deb.sury.org (PHP, Apache, nginx for Debian and Ubuntu)
+    family: deb
+    version_regex: 'deb\.sury\.org|debsuryorg'
+  - id: pgdg
+    name: PostgreSQL Global Development Group repositories
+    version_regex: '(?i)pgdg'
+  - id: mariadb
+    name: MariaDB Foundation repositories
+    family: deb
+    version_regex: '\+maria~'
+  - id: proxmox
+    name: Proxmox repositories
+    family: deb
+    version_regex: '[-+~]pve\d|\+pm[xg]\d'
+  - id: cloudpanel
+    name: CloudPanel repository
+    family: deb
+    version_regex: '\+clp-'
+  - id: ppa
+    name: Unspecified Launchpad PPA
+    family: deb
+    version_regex: '(?<![a-z])ppa(?![a-z])'
+  - id: remi
+    name: Remi's RPM repository
+    family: rpm
+    version_regex: '\.remi(?:\.|$)'
+  - id: zimbra
+    name: Zimbra repositories
+    version_regex: 'zimbra'
+  - id: nginx
+    name: nginx.org repositories
+    family: rpm
+    version_regex: '\.ngx$'
+  - id: mongodb
+    name: MongoDB Inc. repositories
+    name_regex: '^mongodb-(?:org(?:-.+)?|mongosh.*|database-tools.*)$'

@@ -1,0 +1,562 @@
+{
+ "valid": [
+  {
+   "comment": "a product release, named by the registry",
+   "input": "usi:-:-:-:curl:8.18.0",
+   "canonical": "usi:-:-:-:curl:8.18.0",
+   "pattern": false,
+   "type": "-",
+   "namespace": null,
+   "release": null,
+   "name": "curl",
+   "version": "8.18.0",
+   "qualifiers": {}
+  },
+  {
+   "comment": "no version: the product itself",
+   "input": "usi:-:-:-:curl",
+   "canonical": "usi:-:-:-:curl",
+   "pattern": false,
+   "type": "-",
+   "namespace": null,
+   "release": null,
+   "name": "curl",
+   "version": null,
+   "qualifiers": {}
+  },
+  {
+   "input": "usi:deb:ubuntu:26.04:curl:8.18.0-1ubuntu2.8",
+   "canonical": "usi:deb:ubuntu:26.04:curl:8.18.0-1ubuntu2.8",
+   "pattern": false,
+   "type": "deb",
+   "namespace": "ubuntu",
+   "release": "26.04",
+   "name": "curl",
+   "version": "8.18.0-1ubuntu2.8",
+   "qualifiers": {}
+  },
+  {
+   "input": "usi:rpm:rhel:10:curl:8.12.1-9.el10_3",
+   "canonical": "usi:rpm:rhel:10:curl:8.12.1-9.el10_3",
+   "pattern": false,
+   "type": "rpm",
+   "namespace": "rhel",
+   "release": "10",
+   "name": "curl",
+   "version": "8.12.1-9.el10_3",
+   "qualifiers": {}
+  },
+  {
+   "comment": "the version is the last field: an epoch colon needs no escaping",
+   "input": "usi:deb:debian:12:vim:2:9.0.1378-2+deb12u2",
+   "canonical": "usi:deb:debian:12:vim:2:9.0.1378-2+deb12u2",
+   "pattern": false,
+   "type": "deb",
+   "namespace": "debian",
+   "release": "12",
+   "name": "vim",
+   "version": "2:9.0.1378-2+deb12u2",
+   "qualifiers": {}
+  },
+  {
+   "comment": "a third-party repository is a qualifier, never identity",
+   "input": "usi:deb:ubuntu:26.04:docker-ce:5:29.9.3-1~ubuntu.26.04~resolute?origin=docker",
+   "canonical": "usi:deb:ubuntu:26.04:docker-ce:5:29.9.3-1~ubuntu.26.04~resolute?origin=docker",
+   "pattern": false,
+   "type": "deb",
+   "namespace": "ubuntu",
+   "release": "26.04",
+   "name": "docker-ce",
+   "version": "5:29.9.3-1~ubuntu.26.04~resolute",
+   "qualifiers": {
+    "origin": "docker"
+   }
+  },
+  {
+   "comment": "a zero epoch is dropped; rpm names keep their case",
+   "input": "usi:rpm:rocky:8:ImageMagick:0:6.9.13.25-1.el8",
+   "canonical": "usi:rpm:rocky:8:ImageMagick:6.9.13.25-1.el8",
+   "pattern": false,
+   "type": "rpm",
+   "namespace": "rocky",
+   "release": "8",
+   "name": "ImageMagick",
+   "version": "6.9.13.25-1.el8",
+   "qualifiers": {}
+  },
+  {
+   "input": "usi:rpm:rhel:8:bind:32:9.11.20-5.el8",
+   "canonical": "usi:rpm:rhel:8:bind:32:9.11.20-5.el8",
+   "pattern": false,
+   "type": "rpm",
+   "namespace": "rhel",
+   "release": "8",
+   "name": "bind",
+   "version": "32:9.11.20-5.el8",
+   "qualifiers": {}
+  },
+  {
+   "comment": "scheme, type and qualifier keys are case-insensitive; deb namespaces and names are lowercase",
+   "input": "USI:DEB:Ubuntu:26.04:Curl:8.18.0-1ubuntu2.8?ARCH=amd64",
+   "canonical": "usi:deb:ubuntu:26.04:curl:8.18.0-1ubuntu2.8?arch=amd64",
+   "pattern": false,
+   "type": "deb",
+   "namespace": "ubuntu",
+   "release": "26.04",
+   "name": "curl",
+   "version": "8.18.0-1ubuntu2.8",
+   "qualifiers": {
+    "arch": "amd64"
+   }
+  },
+  {
+   "input": "usi:apk:alpine:3.22:busybox:1.37.0-r18",
+   "canonical": "usi:apk:alpine:3.22:busybox:1.37.0-r18",
+   "pattern": false,
+   "type": "apk",
+   "namespace": "alpine",
+   "release": "3.22",
+   "name": "busybox",
+   "version": "1.37.0-r18",
+   "qualifiers": {}
+  },
+  {
+   "comment": "rolling distribution: no release",
+   "input": "usi:alpm:arch:-:pacman:6.0.1-1",
+   "canonical": "usi:alpm:arch:-:pacman:6.0.1-1",
+   "pattern": false,
+   "type": "alpm",
+   "namespace": "arch",
+   "release": null,
+   "name": "pacman",
+   "version": "6.0.1-1",
+   "qualifiers": {}
+  },
+  {
+   "comment": "pypi names follow PEP 503, as in Package URL",
+   "input": "usi:pypi:-:-:My.PyPI_.--._Package:1.11.1.DEV1",
+   "canonical": "usi:pypi:-:-:my-pypi-package:1.11.1.dev1",
+   "pattern": false,
+   "type": "pypi",
+   "namespace": null,
+   "release": null,
+   "name": "my-pypi-package",
+   "version": "1.11.1.dev1",
+   "qualifiers": {}
+  },
+  {
+   "input": "usi:npm:@angular:-:core:17.3.0",
+   "canonical": "usi:npm:@angular:-:core:17.3.0",
+   "pattern": false,
+   "type": "npm",
+   "namespace": "@angular",
+   "release": null,
+   "name": "core",
+   "version": "17.3.0",
+   "qualifiers": {}
+  },
+  {
+   "comment": "npm names are case-sensitive in Package URL",
+   "input": "usi:npm:-:-:JSONStream:1.3.5",
+   "canonical": "usi:npm:-:-:JSONStream:1.3.5",
+   "pattern": false,
+   "type": "npm",
+   "namespace": null,
+   "release": null,
+   "name": "JSONStream",
+   "version": "1.3.5",
+   "qualifiers": {}
+  },
+  {
+   "input": "usi:maven:org.apache.logging.log4j:-:log4j-core:2.17.0?classifier=sources",
+   "canonical": "usi:maven:org.apache.logging.log4j:-:log4j-core:2.17.0?classifier=sources",
+   "pattern": false,
+   "type": "maven",
+   "namespace": "org.apache.logging.log4j",
+   "release": null,
+   "name": "log4j-core",
+   "version": "2.17.0",
+   "qualifiers": {
+    "classifier": "sources"
+   }
+  },
+  {
+   "input": "usi:golang:github.com/gorilla:-:mux:v1.8.0",
+   "canonical": "usi:golang:github.com/gorilla:-:mux:v1.8.0",
+   "pattern": false,
+   "type": "golang",
+   "namespace": "github.com/gorilla",
+   "release": null,
+   "name": "mux",
+   "version": "v1.8.0",
+   "qualifiers": {}
+  },
+  {
+   "comment": "%3A is accepted in the version and written ':'; qualifiers are sorted",
+   "input": "usi:oci:-:-:nginx:sha256%3A4c0f5c3a?tag=1.27.3-alpine&repository_url=docker.io/library/nginx",
+   "canonical": "usi:oci:-:-:nginx:sha256:4c0f5c3a?repository_url=docker.io/library/nginx&tag=1.27.3-alpine",
+   "pattern": false,
+   "type": "oci",
+   "namespace": null,
+   "release": null,
+   "name": "nginx",
+   "version": "sha256:4c0f5c3a",
+   "qualifiers": {
+    "repository_url": "docker.io/library/nginx",
+    "tag": "1.27.3-alpine"
+   }
+  },
+  {
+   "comment": "package names are case-insensitive; the publisher id is a qualifier, not identity",
+   "input": "usi:appx:-:-:Microsoft.VCLibs.140.00:14.0.33519.0?publisher=8wekyb3d8bbwe",
+   "canonical": "usi:appx:-:-:microsoft.vclibs.140.00:14.0.33519.0?publisher=8wekyb3d8bbwe",
+   "pattern": false,
+   "type": "appx",
+   "namespace": null,
+   "release": null,
+   "name": "microsoft.vclibs.140.00",
+   "version": "14.0.33519.0",
+   "qualifiers": {
+    "publisher": "8wekyb3d8bbwe"
+   }
+  },
+  {
+   "input": "usi:android:-:-:com.microsoft.teams:1.0.0.2025183702?vcode=1416",
+   "canonical": "usi:android:-:-:com.microsoft.teams:1.0.0.2025183702?vcode=1416",
+   "pattern": false,
+   "type": "android",
+   "namespace": null,
+   "release": null,
+   "name": "com.microsoft.teams",
+   "version": "1.0.0.2025183702",
+   "qualifiers": {
+    "vcode": "1416"
+   }
+  },
+  {
+   "input": "usi:ios:-:-:com.microsoft.azureauthenticator:6.8.50",
+   "canonical": "usi:ios:-:-:com.microsoft.azureauthenticator:6.8.50",
+   "pattern": false,
+   "type": "ios",
+   "namespace": null,
+   "release": null,
+   "name": "com.microsoft.azureauthenticator",
+   "version": "6.8.50",
+   "qualifiers": {}
+  },
+  {
+   "input": "usi:-:-:-:windows_11:10.0.26100.4188",
+   "canonical": "usi:-:-:-:windows_11:10.0.26100.4188",
+   "pattern": false,
+   "type": "-",
+   "namespace": null,
+   "release": null,
+   "name": "windows_11",
+   "version": "10.0.26100.4188",
+   "qualifiers": {}
+  },
+  {
+   "comment": "a system numbered across models: the model is a qualifier",
+   "input": "usi:-:-:-:fortios:7.4.3?hw=fortinet_fortigate_60f",
+   "canonical": "usi:-:-:-:fortios:7.4.3?hw=fortinet_fortigate_60f",
+   "pattern": false,
+   "type": "-",
+   "namespace": null,
+   "release": null,
+   "name": "fortios",
+   "version": "7.4.3",
+   "qualifiers": {
+    "hw": "fortinet_fortigate_60f"
+   }
+  },
+  {
+   "comment": "a hardware model",
+   "input": "usi:-:-:-:fortinet_fortigate_60f",
+   "canonical": "usi:-:-:-:fortinet_fortigate_60f",
+   "pattern": false,
+   "type": "-",
+   "namespace": null,
+   "release": null,
+   "name": "fortinet_fortigate_60f",
+   "version": null,
+   "qualifiers": {}
+  },
+  {
+   "comment": "firmware numbered per model: the model is the namespace, its revision the release",
+   "input": "usi:-:tp-link_archer_c7:v5:firmware:3.15.3",
+   "canonical": "usi:-:tp-link_archer_c7:v5:firmware:3.15.3",
+   "pattern": false,
+   "type": "-",
+   "namespace": "tp-link_archer_c7",
+   "release": "v5",
+   "name": "firmware",
+   "version": "3.15.3",
+   "qualifiers": {}
+  },
+  {
+   "input": "usi:-:dell_latitude_7440:-:bios:1.14.0",
+   "canonical": "usi:-:dell_latitude_7440:-:bios:1.14.0",
+   "pattern": false,
+   "type": "-",
+   "namespace": "dell_latitude_7440",
+   "release": null,
+   "name": "bios",
+   "version": "1.14.0",
+   "qualifiers": {}
+  },
+  {
+   "input": "usi:-:-:-:cisco_ios:15.7(3)M5",
+   "canonical": "usi:-:-:-:cisco_ios:15.7(3)M5",
+   "pattern": false,
+   "type": "-",
+   "namespace": null,
+   "release": null,
+   "name": "cisco_ios",
+   "version": "15.7(3)M5",
+   "qualifiers": {}
+  },
+  {
+   "input": "usi:-:-:-:Firefox_ESR:140.5.0?lang=fr&arch=x64",
+   "canonical": "usi:-:-:-:firefox_esr:140.5.0?arch=x64&lang=fr",
+   "pattern": false,
+   "type": "-",
+   "namespace": null,
+   "release": null,
+   "name": "firefox_esr",
+   "version": "140.5.0",
+   "qualifiers": {
+    "arch": "x64",
+    "lang": "fr"
+   }
+  },
+  {
+   "input": "usi:patch:microsoft:-:KB5044284",
+   "canonical": "usi:patch:microsoft:-:KB5044284",
+   "pattern": false,
+   "type": "patch",
+   "namespace": "microsoft",
+   "release": null,
+   "name": "KB5044284",
+   "version": null,
+   "qualifiers": {}
+  },
+  {
+   "comment": "a type the table does not know is kept verbatim (private use, or added by a later release)",
+   "input": "usi:x-acme:-:-:Internal%20Tool:2.1",
+   "canonical": "usi:x-acme:-:-:Internal%20Tool:2.1",
+   "pattern": false,
+   "type": "x-acme",
+   "namespace": null,
+   "release": null,
+   "name": "Internal Tool",
+   "version": "2.1",
+   "qualifiers": {}
+  },
+  {
+   "comment": "outside the version a colon is always %3A",
+   "input": "usi:x-acme:registry.example.com%3A5000/team:-:group%3Aartifact:2:1.0",
+   "canonical": "usi:x-acme:registry.example.com%3A5000/team:-:group%3Aartifact:2:1.0",
+   "pattern": false,
+   "type": "x-acme",
+   "namespace": "registry.example.com:5000/team",
+   "release": null,
+   "name": "group:artifact",
+   "version": "2:1.0",
+   "qualifiers": {}
+  },
+  {
+   "comment": "a value that is literally '-' is encoded",
+   "input": "usi:x-acme:%2D:-:%2D:%2D",
+   "canonical": "usi:x-acme:%2D:-:%2D:%2D",
+   "pattern": false,
+   "type": "x-acme",
+   "namespace": "-",
+   "release": null,
+   "name": "-",
+   "version": "-",
+   "qualifiers": {}
+  },
+  {
+   "comment": "a literal '*' is encoded and never reads as a wildcard",
+   "input": "usi:x-acme:-:-:pkg:%2A",
+   "canonical": "usi:x-acme:-:-:pkg:%2A",
+   "pattern": false,
+   "type": "x-acme",
+   "namespace": null,
+   "release": null,
+   "name": "pkg",
+   "version": "*",
+   "qualifiers": {}
+  },
+  {
+   "input": "usi:x-acme:-:-:caf%c3%a9:1.0",
+   "canonical": "usi:x-acme:-:-:caf%C3%A9:1.0",
+   "pattern": false,
+   "type": "x-acme",
+   "namespace": null,
+   "release": null,
+   "name": "café",
+   "version": "1.0",
+   "qualifiers": {}
+  },
+  {
+   "comment": "pattern: a deb package whose distribution is unknown",
+   "input": "usi:deb:*:*:libtimedate-perl:2.3300-2",
+   "canonical": "usi:deb:*:*:libtimedate-perl:2.3300-2",
+   "pattern": true,
+   "type": "deb",
+   "namespace": "*",
+   "release": "*",
+   "name": "libtimedate-perl",
+   "version": "2.3300-2",
+   "qualifiers": {}
+  },
+  {
+   "input": "usi:deb:debian:*:curl:*",
+   "canonical": "usi:deb:debian:*:curl:*",
+   "pattern": true,
+   "type": "deb",
+   "namespace": "debian",
+   "release": "*",
+   "name": "curl",
+   "version": "*",
+   "qualifiers": {}
+  },
+  {
+   "input": "usi:*:*:*:curl:*",
+   "canonical": "usi:*:*:*:curl:*",
+   "pattern": true,
+   "type": "*",
+   "namespace": "*",
+   "release": "*",
+   "name": "curl",
+   "version": "*",
+   "qualifiers": {}
+  },
+  {
+   "input": "usi:-:-:-:google_chrome:*",
+   "canonical": "usi:-:-:-:google_chrome:*",
+   "pattern": true,
+   "type": "-",
+   "namespace": null,
+   "release": null,
+   "name": "google_chrome",
+   "version": "*",
+   "qualifiers": {}
+  },
+  {
+   "input": "usi:-:tp-link_archer_c7:*:*:*",
+   "canonical": "usi:-:tp-link_archer_c7:*:*:*",
+   "pattern": true,
+   "type": "-",
+   "namespace": "tp-link_archer_c7",
+   "release": "*",
+   "name": "*",
+   "version": "*",
+   "qualifiers": {}
+  }
+ ],
+ "invalid": [
+  {
+   "input": "cpe:2.3:a:haxx:curl:8.18.0:*:*:*:*:*:*:*",
+   "reason": "not a USI"
+  },
+  {
+   "input": "usi.2:deb:ubuntu:26.04:curl:1.0",
+   "reason": "unsupported revision of the format"
+  },
+  {
+   "input": "usi:deb:ubuntu:26.04",
+   "reason": "fewer than five fields"
+  },
+  {
+   "input": "usi:deb:ubuntu:26.04:curl:",
+   "reason": "empty version"
+  },
+  {
+   "input": "usi:deb:ubuntu:26.04:curl:-",
+   "reason": "the version is never '-'"
+  },
+  {
+   "input": "usi:deb:ubuntu:26.04:-:1.0",
+   "reason": "the name is required"
+  },
+  {
+   "input": "usi:deb::26.04:curl:1.0",
+   "reason": "empty namespace"
+  },
+  {
+   "input": "usi:deb:*:*:curl:1.0",
+   "reason": "a pattern is not an identifier",
+   "as": "identifier"
+  },
+  {
+   "input": "usi:deb:ubuntu:26.04:cu rl:1.0",
+   "reason": "unencoded space"
+  },
+  {
+   "input": "usi:deb:ubuntu:26.04:curl:1.0 beta",
+   "reason": "unencoded space in the version"
+  },
+  {
+   "input": "usi:deb:ubuntu:26.04:curl:1.0?arch",
+   "reason": "qualifier without '='"
+  },
+  {
+   "input": "usi:deb:ubuntu:26.04:curl:1.0?",
+   "reason": "empty qualifier list"
+  },
+  {
+   "input": "usi:deb:ubuntu:26.04:curl:1.0?arch=a&arch=b",
+   "reason": "duplicate qualifier key"
+  },
+  {
+   "input": "usi:deb:ubuntu:26.04:curl:1.0?arch=",
+   "reason": "empty qualifier value"
+  },
+  {
+   "input": "usi:deb:ubuntu:26.04:curl:1.0?Arch$=x",
+   "reason": "invalid qualifier key"
+  },
+  {
+   "input": "usi:deb:ubuntu:26.04:curl%ZZ:1.0",
+   "reason": "invalid percent-encoding"
+  },
+  {
+   "input": "usi:deb:ubuntu:26.04:caf%E9:1.0",
+   "reason": "percent-encoded bytes are not UTF-8"
+  },
+  {
+   "input": "usi:de_b:-:-:x:1",
+   "reason": "invalid type"
+  },
+  {
+   "input": "usi:pypi:somebody:-:pkg:1.0",
+   "reason": "pypi takes no namespace"
+  },
+  {
+   "input": "usi:deb:-:12:curl:1.0",
+   "reason": "deb requires a namespace"
+  },
+  {
+   "input": "usi:pypi:-:3:pkg:1.0",
+   "reason": "pypi takes no release"
+  },
+  {
+   "input": "usi:appx:8wekyb3d8bbwe:-:microsoft.vclibs.140.00:14.0",
+   "reason": "appx takes no namespace (the publisher id is a qualifier)"
+  },
+  {
+   "input": "usi:-:-:-:Mozilla%20Firefox:140.0",
+   "reason": "a registry name is a slug"
+  },
+  {
+   "input": "usi:-:-:v5:firmware:1.0",
+   "reason": "a release without a hardware model"
+  },
+  {
+   "input": "usi:-:-:-:curl:999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999",
+   "reason": "longer than 2048 characters"
+  }
+ ]
+}

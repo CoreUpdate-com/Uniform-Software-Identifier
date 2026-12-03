@@ -1,0 +1,16 @@
+id: debian
+name: Debian
+family: deb
+purl: {type: deb, namespace: debian}
+osv_ecosystem: Debian
+os_names: [Debian, Debian GNU/Linux]
+# Release = major of VERSION_ID (12.8 -> 12).
+release_components: 1
+releases:
+  "8": jessie
+  "9": stretch
+  "10": buster
+  "11": bullseye
+  "12": bookworm
+  "13": trixie
+  "14": forky

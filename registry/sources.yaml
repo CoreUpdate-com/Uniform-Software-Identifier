@@ -1,0 +1,127 @@
+# Public sources read by the daily synchronisation (usi sync).
+# Only package indexes and feeds that anyone can download. "{codename}",
+# "{component}", "{release}", "{repo}" and "{dir}" are expanded; a URL that does
+# not exist for a combination is skipped. A ".xz" index falls back to ".gz" and
+# ".bz2", which is all that old archives publish.
+
+deb:
+  - namespace: debian
+    releases: {"11": bullseye, "12": bookworm, "13": trixie}
+    components: [main, contrib, non-free, non-free-firmware]
+    suites:
+      - {pocket: release, url: "https://deb.debian.org/debian/dists/{codename}/{component}/binary-amd64/Packages.xz"}
+      - {pocket: updates, url: "https://deb.debian.org/debian/dists/{codename}-updates/{component}/binary-amd64/Packages.xz"}
+      - {pocket: security, url: "https://security.debian.org/debian-security/dists/{codename}-security/{component}/binary-amd64/Packages.xz"}
+      - {pocket: backports, url: "https://deb.debian.org/debian/dists/{codename}-backports/{component}/binary-amd64/Packages.xz"}
+  # Releases that left the mirrors: archive.debian.org.
+  - namespace: debian
+    releases: {"6": squeeze, "7": wheezy, "8": jessie, "9": stretch, "10": buster}
+    components: [main, contrib, non-free]
+    suites:
+      - {pocket: release, url: "https://archive.debian.org/debian/dists/{codename}/{component}/binary-amd64/Packages.xz"}
+      - {pocket: updates, url: "https://archive.debian.org/debian/dists/{codename}-updates/{component}/binary-amd64/Packages.xz"}
+      - {pocket: security, url: "https://archive.debian.org/debian-security/dists/{codename}/updates/{component}/binary-amd64/Packages.xz"}
+      - {pocket: lts, url: "https://archive.debian.org/debian/dists/{codename}-lts/{component}/binary-amd64/Packages.xz"}
+      - {pocket: backports, url: "https://archive.debian.org/debian/dists/{codename}-backports/{component}/binary-amd64/Packages.xz"}
+  - namespace: ubuntu
+    releases: {"14.04": trusty, "16.04": xenial, "18.04": bionic, "20.04": focal, "22.04": jammy, "24.04": noble,
+               "25.04": plucky, "25.10": questing, "26.04": resolute}
+    components: [main, universe, restricted, multiverse]
+    suites:
+      - {pocket: release, url: "https://archive.ubuntu.com/ubuntu/dists/{codename}/{component}/binary-amd64/Packages.xz"}
+      - {pocket: updates, url: "https://archive.ubuntu.com/ubuntu/dists/{codename}-updates/{component}/binary-amd64/Packages.xz"}
+      - {pocket: security, url: "https://security.ubuntu.com/ubuntu/dists/{codename}-security/{component}/binary-amd64/Packages.xz"}
+      - {pocket: backports, url: "https://archive.ubuntu.com/ubuntu/dists/{codename}-backports/{component}/binary-amd64/Packages.xz"}
+  # Interim releases after 14.04 that reached end of life: old-releases.ubuntu.com.
+  - namespace: ubuntu
+    releases: {"14.10": utopic, "15.04": vivid, "15.10": wily, "16.10": yakkety, "17.04": zesty, "17.10": artful,
+               "18.10": cosmic, "19.04": disco, "19.10": eoan, "20.10": groovy, "21.04": hirsute, "21.10": impish,
+               "22.10": kinetic, "23.04": lunar, "23.10": mantic, "24.10": oracular}
+    components: [main, universe, restricted, multiverse]
+    suites:
+      - {pocket: release, url: "https://old-releases.ubuntu.com/ubuntu/dists/{codename}/{component}/binary-amd64/Packages.xz"}
+      - {pocket: updates, url: "https://old-releases.ubuntu.com/ubuntu/dists/{codename}-updates/{component}/binary-amd64/Packages.xz"}
+      - {pocket: security, url: "https://old-releases.ubuntu.com/ubuntu/dists/{codename}-security/{component}/binary-amd64/Packages.xz"}
+      - {pocket: backports, url: "https://old-releases.ubuntu.com/ubuntu/dists/{codename}-backports/{component}/binary-amd64/Packages.xz"}
+
+rpm:
+  - namespace: rocky
+    releases: ["8", "9", "10"]
+    repos: [BaseOS, AppStream, extras, CRB, PowerTools]
+    url: "https://dl.rockylinux.org/pub/rocky/{release}/{repo}/x86_64/os/"
+  - namespace: almalinux
+    releases: ["8", "9", "10"]
+    repos: [BaseOS, AppStream, extras, CRB, PowerTools]
+    url: "https://repo.almalinux.org/almalinux/{release}/{repo}/x86_64/os/"
+  # Red Hat publishes no repository of RHEL. The Universal Base Image repositories
+  # are public and hold real RHEL packages, for a subset of the distribution.
+  - namespace: rhel
+    releases: ["8", "9", "10"]
+    repos: [baseos, appstream, codeready-builder]
+    url: "https://cdn-ubi.redhat.com/content/public/ubi/dist/ubi{release}/{release}/x86_64/{repo}/os/"
+  # Every point release kept by vault.centos.org. CentOS 3 predates repodata and
+  # is read from its yum-arch headers.
+  - namespace: centos
+    majors:
+      "3":
+        dirs: ["3.1", "3.3", "3.4", "3.5", "3.6", "3.7", "3.8", "3.9"]
+        repos: [os, updates, extras, addons, centosplus, contrib]
+        url: "https://vault.centos.org/{dir}/{repo}/i386/"
+        format: headers
+      "4":
+        dirs: ["4.0", "4.1", "4.2", "4.3", "4.4", "4.5", "4.6", "4.7", "4.8", "4.9"]
+        repos: [os, updates, extras, addons, centosplus, contrib]
+        url: "https://vault.centos.org/{dir}/{repo}/i386/"
+      "5":
+        dirs: ["5.0", "5.1", "5.2", "5.3", "5.4", "5.5", "5.6", "5.7", "5.8", "5.9", "5.10", "5.11"]
+        repos: [os, updates, extras, addons, centosplus]
+        url: "https://vault.centos.org/{dir}/{repo}/x86_64/"
+      "6":
+        dirs: ["6.0", "6.1", "6.2", "6.3", "6.4", "6.5", "6.6", "6.7", "6.8", "6.9", "6.10"]
+        repos: [os, updates, extras, centosplus]
+        url: "https://vault.centos.org/{dir}/{repo}/x86_64/"
+      "7":
+        dirs: ["7.0.1406", "7.1.1503", "7.2.1511", "7.3.1611", "7.4.1708", "7.5.1804", "7.6.1810", "7.7.1908", "7.8.2003", "7.9.2009"]
+        repos: [os, updates, extras, centosplus]
+        url: "https://vault.centos.org/{dir}/{repo}/x86_64/"
+      "8":
+        dirs: ["8.0.1905", "8.1.1911", "8.2.2004", "8.3.2011", "8.4.2105", "8.5.2111", "8-stream"]
+        repos: [BaseOS, AppStream, extras, PowerTools, centosplus]
+        url: "https://vault.centos.org/{dir}/{repo}/x86_64/os/"
+  - namespace: centos
+    releases: ["9", "10"]
+    repos: [BaseOS, AppStream, CRB]
+    url: "https://mirror.stream.centos.org/{release}-stream/{repo}/x86_64/os/"
+
+apk:
+  - namespace: alpine
+    releases: ["3.19", "3.20", "3.21", "3.22"]
+    repos: [main, community]
+    url: "https://dl-cdn.alpinelinux.org/alpine/v{release}/{repo}/x86_64/APKINDEX.tar.gz"
+
+winget:
+  url: "https://cdn.winget.microsoft.com/cache/source.msix"
+
+nvd:
+  url: "https://nvd.nist.gov/feeds/json/cpe/2.0/nvdcpe-2.0.tar.gz"
+
+# Language registries. gem and cargo publish every version in one file. pypi and
+# npm only publish their list of names in bulk. The Go module index is a feed
+# read a number of pages at a time, resuming where the previous run stopped.
+gem:
+  url: "https://index.rubygems.org/versions"
+cargo:
+  url: "https://codeload.github.com/rust-lang/crates.io-index/tar.gz/refs/heads/master"
+pypi:
+  url: "https://pypi.org/simple/"
+npm:
+  url: "https://replicate.npmjs.com/_all_docs"
+golang:
+  url: "https://index.golang.org/index"
+  pages_per_run: 500
+
+# Microsoft's security update feed: for each update (KB), the products it applies
+# to, the build it brings them to, and the update it replaces.
+msrc:
+  url: "https://api.msrc.microsoft.com/cvrf/v3.0/"
+  since: 2016

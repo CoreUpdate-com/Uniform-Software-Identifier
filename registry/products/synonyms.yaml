@@ -1,0 +1,98 @@
+# Synonyms: other names of a product. Reviewed decisions, public facts only.
+#
+# A product keeps one name for ever. When its publisher renames it, or when the
+# publisher itself changes, the product does not change: the other names are
+# recorded here and lead to it.
+#
+#   product   the product name they lead to
+#   formerly  names the product had before a rename ("Ethereal")
+#   also      other ways people call it: with the publisher ("VMware ESXi"),
+#             abbreviated ("IIS", "k8s")
+#   cpe       NVD "vendor:product" pairs that are this same product; their
+#             versions join the product's
+#   note      one sentence, shown in the search
+
+synonyms:
+  - product: wireshark
+    formerly: [Ethereal]
+    cpe: ["ethereal:ethereal"]
+    note: "Ethereal was renamed Wireshark in 2006."
+  - product: esxi
+    also: [VMware ESXi, Broadcom ESXi, VMware vSphere ESXi, vSphere ESXi, vSphere Hypervisor]
+    cpe: ["vmware:vsphere_esxi", "broadcom:esxi", "broadcom:vmware_esxi"]
+    note: "VMware was acquired by Broadcom in 2023; ESXi is the same product under both."
+  - product: acrobat_reader
+    also: [Adobe Reader, Adobe Acrobat Reader]
+    cpe: ["adobe:reader", "adobe:adobe_reader"]
+    note: "Acrobat Reader was called Adobe Reader from version 6 to XI."
+  - product: vlc_media_player
+    also: [VLC, VideoLAN VLC]
+    cpe: ["videolan:vlc"]
+  - product: vm_virtualbox
+    also: [VirtualBox, Oracle VirtualBox]
+    formerly: [Sun VirtualBox, Sun xVM VirtualBox]
+    cpe: ["oracle:virtualbox"]
+    note: "VirtualBox came to Oracle with Sun Microsystems in 2010."
+  - product: skype_for_business
+    formerly: [Lync, Office Communicator]
+    cpe: ["microsoft:lync", "microsoft:office_communicator"]
+    note: "Office Communicator became Lync in 2010 and Skype for Business in 2015."
+  - product: dotnet
+    formerly: [.NET Core]
+    cpe: ["microsoft:.net_core"]
+    note: ".NET Core was renamed .NET with version 5."
+  - product: 365_apps
+    formerly: [Office 365 ProPlus]
+    also: [Microsoft 365 Apps, Office 365]
+    cpe: ["microsoft:office_365_proplus"]
+    note: "Office 365 ProPlus was renamed Microsoft 365 Apps in 2020."
+  - product: endpoint_configuration_manager
+    formerly: [System Center Configuration Manager]
+    also: [SCCM, ConfigMgr, Microsoft Configuration Manager]
+    cpe: ["microsoft:system_center_configuration_manager"]
+  - product: entra_id
+    formerly: [Azure Active Directory, Azure AD]
+    cpe: ["microsoft:azure_active_directory"]
+    note: "Azure Active Directory was renamed Microsoft Entra ID in 2023."
+  - product: macos
+    formerly: [Mac OS X, OS X]
+    cpe: ["apple:mac_os_x"]
+    note: "Mac OS X became OS X in 2012 and macOS in 2016."
+  - product: node.js
+    also: [nodejs, node]
+  - product: golang_go
+    also: [Go, golang]
+  - product: kubernetes
+    also: [k8s]
+  - product: postgresql
+    also: [postgres]
+  - product: apache_http_server
+    also: [Apache, httpd, Apache httpd]
+  - product: internet_information_services
+    also: [IIS]
+  - product: internet_explorer
+    also: [IE]
+  - product: microsoft_sql_server
+    also: [SQL Server, MSSQL]
+  - product: visual_studio_code
+    also: [VS Code]
+  - product: powershell
+    also: [PowerShell Core, pwsh]
+  # SAP: the commercial products NVD spells several ways. Their technical
+  # components (SAP_BASIS, the kernel...) are named by components.yaml.
+  - product: netweaver_application_server_abap
+    also: [SAP NetWeaver AS ABAP, NetWeaver AS ABAP, NetWeaver ABAP]
+    cpe: ["sap:netweaver_as_abap", "sap:as_abap"]
+    note: "SAP NetWeaver Application Server ABAP, also written AS ABAP."
+  - product: netweaver_application_server_java
+    also: [SAP NetWeaver AS Java, NetWeaver AS Java, NetWeaver Java]
+    cpe: ["sap:netweaver_application_server_for_java", "sap:application_server_java", "sap:netweaver_java_application_server", "sap:sap_netweaver_application_server_java"]
+    note: "SAP NetWeaver Application Server Java, also written AS Java."
+  - product: s_4hana
+    also: [S/4HANA, SAP S/4HANA]
+    cpe: ["sap:s/4_hana"]
+    note: "SAP S/4HANA; NVD also writes it S/4 HANA."
+  - product: hana
+    also: [SAP HANA, HANA Database]
+    cpe: ["sap:hana_database", "sap:hana_db"]
+    note: "The SAP HANA database."

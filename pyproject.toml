@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "usi"
+version = "0.2.0"
+description = "USI (Uniform Software Identifier): names software, operating systems, firmware and hardware; mirrors Package URL for packages"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "Apache-2.0" }
+license-files = ["LICENSE", "NOTICE", "LICENSES/*"]
+dependencies = ["PyYAML>=6"]
+
+[project.urls]
+Repository = "https://github.com/CoreUpdate-com/Uniform-Software-Identifier"
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+usi = "usi.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+usi = ["web/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

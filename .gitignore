@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+.venv/
+
+# Generated artefacts are published as release assets, never committed.
+/out/
+*.sqlite
+*.sqlite.zst
+
+# Inventory data and anything derived from it must never enter this repository.
+rawdata*/
+*private*/
+*.csv

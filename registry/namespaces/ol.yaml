@@ -1,0 +1,11 @@
+id: ol
+name: Oracle Linux
+family: rpm
+purl: {type: rpm, namespace: oracle}
+osv_ecosystem: null
+os_names: [Oracle Linux, Oracle Linux Server]
+release_components: 1
+releases: {"7": null, "8": null, "9": null, "10": null}
+rebuild_of: rhel
+# Oracle rebuilds insert ".0.N" before the dist tag; UEK kernels carry "uek".
+version_tags: ['\.0\.\d+\.(?:el\d|module\+el\d)', 'uek']

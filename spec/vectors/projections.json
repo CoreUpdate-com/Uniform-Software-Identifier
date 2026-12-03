@@ -1,0 +1,207 @@
+{
+ "purl": [
+  {
+   "usi": "usi:deb:ubuntu:26.04:curl:8.18.0-1ubuntu2.8",
+   "purl": "pkg:deb/ubuntu/curl@8.18.0-1ubuntu2.8?distro=ubuntu-26.04"
+  },
+  {
+   "usi": "usi:deb:debian:12:vim:2:9.0.1378-2+deb12u2",
+   "purl": "pkg:deb/debian/vim@2:9.0.1378-2%2Bdeb12u2?distro=debian-12"
+  },
+  {
+   "usi": "usi:deb:ubuntu:26.04:docker-ce:5:29.9.3-1~ubuntu.26.04~resolute?origin=docker",
+   "purl": "pkg:deb/ubuntu/docker-ce@5:29.9.3-1~ubuntu.26.04~resolute?distro=ubuntu-26.04&origin=docker"
+  },
+  {
+   "comment": "the os-release ID is rhel, the PURL vendor is redhat; the rpm epoch is a PURL qualifier",
+   "usi": "usi:rpm:rhel:8:bind:32:9.11.20-5.el8?arch=x86_64",
+   "purl": "pkg:rpm/redhat/bind@9.11.20-5.el8?arch=x86_64&distro=rhel-8&epoch=32"
+  },
+  {
+   "usi": "usi:rpm:rocky:9:openssl:1:3.5.5-4.el9_8",
+   "purl": "pkg:rpm/rocky/openssl@3.5.5-4.el9_8?distro=rocky-9&epoch=1"
+  },
+  {
+   "usi": "usi:rpm:ol:9:glibc:2.34-283.0.1.el9_8",
+   "purl": "pkg:rpm/oracle/glibc@2.34-283.0.1.el9_8?distro=ol-9"
+  },
+  {
+   "usi": "usi:apk:alpine:3.22:busybox:1.37.0-r18",
+   "purl": "pkg:apk/alpine/busybox@1.37.0-r18?distro=alpine-3.22"
+  },
+  {
+   "comment": "a distribution the namespace table does not know",
+   "usi": "usi:rpm:opensuse-leap:15.6:curl:8.6.0-150600.4.21.1",
+   "purl": "pkg:rpm/opensuse-leap/curl@8.6.0-150600.4.21.1?distro=opensuse-leap-15.6"
+  },
+  {
+   "comment": "rolling distribution",
+   "usi": "usi:alpm:arch:-:pacman:6.0.1-1?arch=x86_64",
+   "purl": "pkg:alpm/arch/pacman@6.0.1-1?arch=x86_64&distro=arch"
+  },
+  {
+   "usi": "usi:pypi:-:-:pycrypto:2.6.1",
+   "purl": "pkg:pypi/pycrypto@2.6.1"
+  },
+  {
+   "usi": "usi:npm:@angular:-:core:17.3.0",
+   "purl": "pkg:npm/%40angular/core@17.3.0"
+  },
+  {
+   "usi": "usi:npm:-:-:JSONStream:1.3.5",
+   "purl": "pkg:npm/JSONStream@1.3.5"
+  },
+  {
+   "usi": "usi:maven:org.apache.logging.log4j:-:log4j-core:2.17.0?classifier=sources",
+   "purl": "pkg:maven/org.apache.logging.log4j/log4j-core@2.17.0?classifier=sources"
+  },
+  {
+   "usi": "usi:golang:github.com/gorilla:-:mux:v1.8.0",
+   "purl": "pkg:golang/github.com/gorilla/mux@v1.8.0"
+  },
+  {
+   "usi": "usi:golang:google.golang.org:-:genproto:abcdedf?subpath=googleapis/api/annotations",
+   "purl": "pkg:golang/google.golang.org/genproto@abcdedf#googleapis/api/annotations"
+  },
+  {
+   "usi": "usi:oci:-:-:nginx:sha256:4c0f5c3a?repository_url=docker.io/library/nginx&tag=1.27.3-alpine",
+   "purl": "pkg:oci/nginx@sha256:4c0f5c3a?repository_url=docker.io%2Flibrary%2Fnginx&tag=1.27.3-alpine"
+  },
+  {
+   "comment": "no version: the package itself",
+   "usi": "usi:maven:org.apache.commons:-:io",
+   "purl": "pkg:maven/org.apache.commons/io"
+  }
+ ],
+ "purl_patterns": [
+  {
+   "comment": "a distribution PURL without 'distro' does not say which release: it is a pattern",
+   "purl": "pkg:deb/ubuntu/dpkg@1.19.0.4?arch=amd64",
+   "usi": "usi:deb:ubuntu:*:dpkg:1.19.0.4?arch=amd64"
+  },
+  {
+   "purl": "pkg:rpm/redhat/curl@8.12.1-9.el10_3",
+   "usi": "usi:rpm:rhel:*:curl:8.12.1-9.el10_3"
+  }
+ ],
+ "purl_rewrites": [
+  {
+   "comment": "a codename is rewritten as <id>-<release>",
+   "purl": "pkg:deb/debian/libc6@2.36-9?distro=bookworm",
+   "usi": "usi:deb:debian:12:libc6:2.36-9",
+   "purl_back": "pkg:deb/debian/libc6@2.36-9?distro=debian-12"
+  },
+  {
+   "purl": "pkg:PYPI/Django_package@1.11.1.dev1",
+   "usi": "usi:pypi:-:-:django-package:1.11.1.dev1",
+   "purl_back": "pkg:pypi/django-package@1.11.1.dev1"
+  },
+  {
+   "comment": "an explicit zero epoch is the same version",
+   "purl": "pkg:rpm/rocky/ImageMagick@6.9.13.25-1.el8?distro=rocky-8&epoch=0",
+   "usi": "usi:rpm:rocky:8:ImageMagick:6.9.13.25-1.el8",
+   "purl_back": "pkg:rpm/rocky/ImageMagick@6.9.13.25-1.el8?distro=rocky-8"
+  }
+ ],
+ "no_purl": [
+  {
+   "usi": "usi:-:-:-:curl:8.18.0",
+   "reason": "product identifiers have no Package URL"
+  },
+  {
+   "usi": "usi:-:tp-link_archer_c7:v5:firmware:3.15.3",
+   "reason": "product identifiers have no Package URL"
+  },
+  {
+   "usi": "usi:appx:-:-:microsoft.vclibs.140.00:14.0.33519.0",
+   "reason": "no Package URL type"
+  },
+  {
+   "usi": "usi:patch:microsoft:-:KB5044284",
+   "reason": "no Package URL type"
+  },
+  {
+   "usi": "usi:deb:debian:*:curl:*",
+   "reason": "a pattern on name or version has no Package URL"
+  }
+ ],
+ "from_purl_invalid": [
+  {
+   "purl": "cpe:2.3:a:haxx:curl:8.18.0",
+   "reason": "not a PURL"
+  },
+  {
+   "purl": "pkg:curl@8.18.0",
+   "reason": "no type"
+  },
+  {
+   "purl": "pkg:deb/curl@8.18.0",
+   "reason": "a deb PURL requires a vendor namespace"
+  },
+  {
+   "purl": "pkg:pypi/somebody/pkg@1.0",
+   "reason": "pypi takes no namespace"
+  }
+ ],
+ "known_purl_test_differences": [
+  {
+   "purl": "pkg:deb/debian/curl@7.50.3-1?arch=i386&distro=jessie",
+   "reason": "codename rewritten as debian-8"
+  },
+  {
+   "purl": "pkg:deb/debian/dpkg@1.19.0.4?arch=amd64&distro=stretch",
+   "reason": "codename rewritten as debian-9"
+  },
+  {
+   "purl": "pkg:git/github/Package-url/purl-Spec@244fd47e07d1004f0aed9c",
+   "reason": "the PURL test lowercases, the PURL type definition says git is case-sensitive; USI follows the definition"
+  }
+ ],
+ "cpe23": [
+  {
+   "usi": "usi:-:-:-:curl:8.18.0",
+   "part": "a",
+   "cpe23": "cpe:2.3:a:*:curl:8.18.0:*:*:*:*:*:*:*"
+  },
+  {
+   "usi": "usi:-:-:-:curl",
+   "part": "a",
+   "cpe23": "cpe:2.3:a:*:curl:*:*:*:*:*:*:*:*"
+  },
+  {
+   "usi": "usi:-:-:-:firefox_esr:140.5.0?arch=x64&lang=fr",
+   "part": "a",
+   "cpe23": "cpe:2.3:a:*:firefox_esr:140.5.0:*:*:fr:*:*:x64:*"
+  },
+  {
+   "usi": "usi:-:-:-:notepad++:8.9.1?tsw=windows",
+   "part": "a",
+   "cpe23": "cpe:2.3:a:*:notepad\\+\\+:8.9.1:*:*:*:*:windows:*:*"
+  },
+  {
+   "usi": "usi:-:-:-:windows_11:10.0.26100.4188",
+   "part": "o",
+   "cpe23": "cpe:2.3:o:*:windows_11:10.0.26100.4188:*:*:*:*:*:*:*"
+  },
+  {
+   "usi": "usi:-:-:-:fortinet_fortigate_60f",
+   "part": "h",
+   "cpe23": "cpe:2.3:h:*:fortinet_fortigate_60f:*:*:*:*:*:*:*:*"
+  },
+  {
+   "usi": "usi:deb:ubuntu:26.04:curl:8.18.0-1ubuntu2.8",
+   "part": "a",
+   "cpe23": "cpe:2.3:a:ubuntu__26.04:curl:8.18.0-1ubuntu2.8:*:*:*:*:deb:*:*"
+  },
+  {
+   "usi": "usi:deb:debian:12:vim:2:9.0.1378-2+deb12u2",
+   "part": "a",
+   "cpe23": "cpe:2.3:a:debian__12:vim:2\\:9.0.1378-2\\+deb12u2:*:*:*:*:deb:*:*"
+  },
+  {
+   "usi": "usi:pypi:-:-:pycrypto:2.6.1",
+   "part": "a",
+   "cpe23": "cpe:2.3:a:*:pycrypto:2.6.1:*:*:*:*:pypi:*:*"
+  }
+ ]
+}

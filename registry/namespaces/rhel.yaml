@@ -1,0 +1,10 @@
+id: rhel
+name: Red Hat Enterprise Linux
+family: rpm
+purl: {type: rpm, namespace: redhat}
+osv_ecosystem: Red Hat
+os_names: [Red Hat Enterprise Linux, Red Hat Enterprise Linux Server]
+# Release = major only. The minor (el9_6) and the EUS/AUS/E4S stream are
+# visible in the version string and recorded as metadata, not identity.
+release_components: 1
+releases: {"7": null, "8": null, "9": null, "10": null}

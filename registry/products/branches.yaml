@@ -1,0 +1,27 @@
+# Branches: release lines of a product that live side by side.
+#
+# A branch is NOT another name of the product. It has its own version numbers
+# and its own security advisories, so it is a product of its own, linked to the
+# main one. Reviewed decisions, public facts only.
+#
+#   product   the branch
+#   of        the product it is a branch of
+#   label     how the branch is called ("ESR")
+#   editions  NVD sometimes records the branch as an edition of the main product
+#             (cpe:2.3:a:mozilla:firefox:115.0:*:*:*:esr:...). Names of the main
+#             product carrying one of these editions belong to the branch.
+#   cpe       NVD "vendor:product" pairs that name the branch itself
+#   note      one sentence, shown in the search
+
+branches:
+  - product: firefox_esr
+    of: firefox
+    label: ESR
+    editions: [esr]
+    cpe: ["mozilla:firefox_esr"]
+    note: "Firefox ESR (Extended Support Release) is a separate release line, with its own version numbers and its own security advisories."
+  - product: thunderbird_esr
+    of: thunderbird
+    label: ESR
+    editions: [esr]
+    note: "Thunderbird ESR (Extended Support Release) is a separate release line, with its own version numbers and its own security advisories."

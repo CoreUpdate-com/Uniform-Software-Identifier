@@ -1,0 +1,22 @@
+USI - Uniform Software Identifier
+Copyright 2026 CoreUpdate
+
+Licensed under the Apache License, Version 2.0 (see LICENSE). The licence
+covers the whole repository: specification, type table, registry, conformance
+vectors, reference implementation and tools.
+
+Third-party material
+--------------------
+
+spec/types.json and spec/vectors/purl.json are generated from the type
+definitions and tests of the Package URL specification
+(https://github.com/package-url/purl-spec), Copyright (c) the purl authors,
+distributed under the MIT licence (see LICENSES/MIT-purl-spec.txt).
+
+spec/vectors/vercmp.json records the answers of dpkg, rpm and apk on synthetic
+version strings; it contains no code from those projects.
+
+The daily synchronisation downloads public package indexes and feeds at run
+time (distribution repositories, the winget source index, the NVD CPE
+dictionary). None of that data is stored in this repository; each source keeps
+its own terms.

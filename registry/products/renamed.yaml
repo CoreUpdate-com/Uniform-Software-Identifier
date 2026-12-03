@@ -1,0 +1,12 @@
+# Renamed product names. A provisional name (assigned by the automatic rules)
+# can be replaced when a person reviews it. The old name is never reused: an
+# identifier written with it keeps leading to the product, under its new name.
+#
+#   from   the old product name
+#   to     the product name that replaces it
+#   date   the day of the decision (YYYY-MM-DD)
+#   note   why, in one sentence
+#
+# A reviewed name is never renamed.
+
+renamed: []

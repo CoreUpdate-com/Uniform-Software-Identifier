@@ -1,0 +1,9 @@
+id: alpine
+name: Alpine Linux
+family: apk
+purl: {type: apk, namespace: alpine}
+osv_ecosystem: Alpine
+os_names: [Alpine Linux]
+# Release = branch (3.22.1 -> 3.22).
+release_components: 2
+releases: {}

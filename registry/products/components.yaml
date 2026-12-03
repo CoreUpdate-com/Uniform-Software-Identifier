@@ -1,0 +1,96 @@
+# Components: vendors whose software is identified by technical component.
+#
+# For these vendors, an installed system reports technical components (SAP:
+# "SAP_BASIS 757", kernel "7.93 patch 200"), and the vendor's security notes
+# list the same components. NVD files them under marketing products whose
+# names change ("NetWeaver AS ABAP", "ABAP Platform"), often with the component
+# written inside the version field ("sap_basis_757"). A USI names the
+# component: one name, whatever product NVD filed it under.
+#
+#   products    NVD product -> the component it is. A rule is a product name,
+#               or {product, variant, part_of}:
+#                 variant  the NVD product names one build variant of the
+#                          component; it becomes the qualifier "edition"
+#                 part_of  the component ships inside another one, whose
+#                          release and variant it takes
+#   in_version  token found at the start of the CPE version field -> the
+#               component; what follows the token is the release
+#   levels      prefixes of the CPE "update" field that give a support package
+#               or patch level; the level is written after the release
+#               ("7.00" + "sp_level_0031" -> 7.00.31). Applies to the
+#               components named here only.
+#   undotted    components whose release has three digits and no dot: "7.57"
+#               is rewritten 757
+#
+# Reviewed decisions, public facts only. A token or product that is not listed
+# here stays where NVD put it. Left out on purpose: "sap_ui" (the name is taken
+# by the NVD product sap:ui, numbered like SAPUI5), "aif", "aifx", "eppm" (too
+# short to be claimed without review), "v1100", "v1200" (meaning not verified).
+
+vendors:
+  sap:
+    levels: [sp_level_, support_package, patch_level, sp]
+    # ABAP components number their releases with three digits (SAP_BASIS 757).
+    # NVD also writes "7.57": same release, one spelling kept.
+    undotted: [sap_basis, sap_aba, sap_bw]
+    products:
+      # SAP_BASIS, the ABAP foundation component
+      basis: sap_basis
+      sap_basis: sap_basis
+      # The kernel: one product. KRNL64UC, KRNL64NUC, KRNL32UC, KRNL32NUC are
+      # its build variants (64 or 32 bit, Unicode or not), as SAP Security Notes
+      # list them. "7.22ext" is a release line of its own, kept in the version.
+      sap_kernel: sap_kernel
+      abap_platform_kernel: sap_kernel
+      netweaver_as_abap_kernel: sap_kernel
+      netweaver_application_server_java_kernel: sap_kernel
+      advanced_business_application_programming_platform_kernel: sap_kernel
+      sap_kernel_krnl64uc: {product: sap_kernel, variant: krnl64uc}
+      sap_kernel_krnl64nuc: {product: sap_kernel, variant: krnl64nuc}
+      sap_kernel_krnl32uc: {product: sap_kernel, variant: krnl32uc}
+      sap_kernel_krnl32nuc: {product: sap_kernel, variant: krnl32nuc}
+      netweaver_as_abap_krnl64uc: {product: sap_kernel, variant: krnl64uc}
+      netweaver_as_abap_krnl64nuc: {product: sap_kernel, variant: krnl64nuc}
+      netweaver_application_server_java_krnl64uc: {product: sap_kernel, variant: krnl64uc}
+      netweaver_application_server_java_krnl64nuc: {product: sap_kernel, variant: krnl64nuc}
+      advanced_business_application_programming_platform_krnl64uc: {product: sap_kernel, variant: krnl64uc}
+      advanced_business_application_programming_platform_krnl64nuc: {product: sap_kernel, variant: krnl64nuc}
+      advanced_business_application_programming_platform_krnl32uc: {product: sap_kernel, variant: krnl32uc}
+      advanced_business_application_programming_platform_krnl32nuc: {product: sap_kernel, variant: krnl32nuc}
+      # Shipped with the kernel, but fixed and listed separately in the notes:
+      # products of their own, numbered like the kernel.
+      internet_communication_manager: {product: sap_icm, part_of: sap_kernel}
+      netweaver_internet_communication_manager_(kernel): {product: sap_icm, part_of: sap_kernel}
+      netweaver_internet_communication_manager_(krnl64uc): {product: sap_icm, part_of: sap_kernel, variant: krnl64uc}
+      netweaver_internet_communication_manager_(krnl64nuc): {product: sap_icm, part_of: sap_kernel, variant: krnl64nuc}
+      netweaver_internet_communication_manager_(krnl32uc): {product: sap_icm, part_of: sap_kernel, variant: krnl32uc}
+      netweaver_internet_communication_manager_(krnl32nuc): {product: sap_icm, part_of: sap_kernel, variant: krnl32nuc}
+      message_server: {product: sap_message_server, part_of: sap_kernel}
+      web_dispatcher: sap_web_dispatcher
+      webdispatcher: sap_web_dispatcher
+    in_version:
+      # ABAP software components, as "System > Status" lists them
+      sap_basis: sap_basis
+      sap_aba: sap_aba
+      sap_bw: sap_bw
+      sap_appl: sap_appl
+      sap_fin: sap_fin
+      sap_bs_fnd: sap_bs_fnd
+      sap_hrcie: sap_hrcie
+      sap_hrrxx: sap_hrrxx
+      s4core: s4core
+      s4fnd: s4fnd
+      s4hcmrxx: s4hcmrxx
+      s4hcmcie: s4hcmcie
+      webcuif: webcuif
+      bbpcrm: bbpcrm
+      # The kernel and its variants; NVD also writes "kernel64uc" and "rnl64uc" for KRNL64UC.
+      kernel: sap_kernel
+      krnl64uc: {product: sap_kernel, variant: krnl64uc}
+      krnl64nuc: {product: sap_kernel, variant: krnl64nuc}
+      krnl32uc: {product: sap_kernel, variant: krnl32uc}
+      krnl32nuc: {product: sap_kernel, variant: krnl32nuc}
+      kernel64uc: {product: sap_kernel, variant: krnl64uc}
+      kernel64nuc: {product: sap_kernel, variant: krnl64nuc}
+      rnl64uc: {product: sap_kernel, variant: krnl64uc}
+      webdisp: sap_web_dispatcher
