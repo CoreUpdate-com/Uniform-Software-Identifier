@@ -27,6 +27,15 @@ where = ["src"]
 [tool.setuptools.package-data]
 usi = ["web/*.html"]
 
+# The registry and the type table are part of the format: an ordinary installation
+# carries them to <prefix>/share/usi (see src/usi/_paths.py).
+[tool.setuptools.data-files]
+"share/usi/spec" = ["spec/types.json"]
+"share/usi/registry" = ["registry/sources.yaml"]
+"share/usi/registry/namespaces" = ["registry/namespaces/*.yaml"]
+"share/usi/registry/products" = ["registry/products/*.yaml"]
+"share/usi/registry/rules" = ["registry/rules/*.yaml"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
