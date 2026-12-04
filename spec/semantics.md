@@ -111,10 +111,15 @@ Rules that hold for every type:
   - **reviewed**: decided by a person in a registry file (`registry/products/`).
     It is immutable and never reused.
   - **provisional**: assigned by the automatic rules from the NVD dictionary or
-    winget. It is usable, and most names are provisional today, but a review
-    may replace it. A replaced name is never reused for another product and is
-    recorded in `registry/products/renamed.yaml`: an identifier written with the
-    old name keeps leading to the product, under its new name, for ever.
+    winget. It is usable, and most names are provisional today. It does not
+    change by itself: the names ledger keeps the name each NVD pair and winget
+    package received the first time, whatever the rules say later. A new pair
+    may join an existing product; a pair absent from the sources one day keeps
+    its name. Only a review may replace a provisional name
+    (`registry/products/renamed.yaml`), or NVD when it deprecates a whole pair
+    into another product. A replaced name is never reused for another product
+    and becomes a redirect: an identifier written with the old name keeps
+    leading to the product, under its new name, for ever.
   The search site and the static files say which status a name has.
 - **Version**: the one the publisher releases or the software reports about
   itself (`1.8.0_451` for Java, not an installer build number). Each product
@@ -124,7 +129,10 @@ Rules that hold for every type:
   editions built from different code) they get separate names. Merging two
   names later is an alias; splitting one would break stored identifiers.
 - **Hardware models** are products. The slug carries the vendor
-  (`fortinet_fortigate_60f`): model numbers are unique per vendor only.
+  (`fortinet_fortigate_60f`): model numbers are unique per vendor only. What an
+  inventory usually records is the system running on the model, written with
+  the model as a qualifier: `usi:-:-:-:fortios:7.4.3?hw=fortinet_fortigate_60f`
+  (see qualifiers below).
 - **Software reported by technical component.** Some systems do not report a
   product but a list of technical components, and their vendor's security
   notes name the same components. The name is then the component, as the
@@ -267,7 +275,9 @@ Compatible changes:
   then on. Identifiers written before, with the release verbatim, stay valid:
   the dictionary records them as aliases of the canonical form;
 - reviewing a provisional product name, which either confirms it or replaces it
-  through `registry/products/renamed.yaml` (section 5).
+  through `registry/products/renamed.yaml` (section 5);
+- following NVD when it deprecates a whole vendor/product pair into another
+  product: the old name becomes a redirect.
 
 Never done: changing the release rule of a distribution already in the table,
 reusing a product name, or changing the meaning of a reviewed name.

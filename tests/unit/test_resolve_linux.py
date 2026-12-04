@@ -116,7 +116,7 @@ def test_without_host_os_the_namespace_is_inferred_from_markers(registry, name, 
 def test_unmodified_el_package_without_host_os_yields_every_candidate(registry):
     result = resolve(registry, "curl", "7.76.1-35.el9_7.3")
     assert result.basis == "pattern"
-    assert [c.split(":")[2] for c in result.candidates] == ["almalinux", "ol", "rhel", "rocky"]
+    assert [c.split(":")[2] for c in result.candidates] == ["almalinux", "centos", "ol", "rhel", "rocky"]
     assert {c.split(":")[3] for c in result.candidates} == {"9"}
     assert "el_family_ambiguous" in result.flags
 

@@ -3,10 +3,13 @@ name: CentOS Linux
 family: rpm
 purl: {type: rpm, namespace: centos}
 osv_ecosystem: null
-os_names: [CentOS Linux, CentOS]
-# CentOS Stream also reports ID=centos but is a different lineage (ahead of
-# RHEL). It is not modelled yet; do not resolve Stream hosts to this namespace.
+os_names: [CentOS Linux, CentOS, CentOS Stream]
+# CentOS Stream reports ID=centos and VERSION_ID=9 or 10, like CentOS Linux did:
+# the namespace is the same, the release is the major. Decided on 2026-12-05:
+# - 9 and 10 are CentOS Stream (there is no CentOS Linux 9);
+# - 8 holds CentOS Linux 8 and CentOS Stream 8 together: a host reports 8
+#   for both, and their packages carry different versions (el8 / el8_N).
 release_components: 1
-releases: {"7": null, "8": null}
+releases: {"7": null, "8": null, "9": null, "10": null}
 rebuild_of: rhel
 version_tags: ['\.centos(?:\.|$)']

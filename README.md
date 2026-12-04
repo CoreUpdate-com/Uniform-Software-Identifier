@@ -48,11 +48,13 @@ CPE dictionary, with a search command.
 
 Product names have a status. A **reviewed** name was decided by a person in
 `registry/products/` and never changes. Every other name is **provisional**:
-assigned by automatic rules from the NVD dictionary and winget, usable today,
-but a review may replace it. A replaced name is never reused and keeps leading
-to its product (`registry/products/renamed.yaml`), so an identifier written
-with it stays valid. Most names are provisional today; the search site and the
-static files show the status of each one.
+assigned by automatic rules from the NVD dictionary and winget. A provisional
+name does not change by itself either: the names ledger keeps the name each NVD
+pair and winget package received the first time, whatever the rules say later.
+Only a review may replace it, and a replaced name is never reused and keeps
+leading to its product (a redirect), so an identifier written with it stays
+valid. Most names are provisional today; the search site and the static files
+show the status of each one.
 
 ## Layout
 
@@ -135,13 +137,16 @@ data/v1/search/<ab>.json.gz        products with a word starting with "ab"
 | Table | Key | Value |
 |---|---|---|
 | `cpe` | CPE 2.3 formatted name | `[usi, deprecated]` |
-| `pair` | `vendor:product` | `[product name, namespace]` |
+| `pair` | `part:vendor:product`, and `vendor:product` | `[product name, namespace]` (look up the first: `a:cisco:ios` and `o:cisco:ios` are two products) |
 | `name` | name reduced to letters and digits | product names |
-| `meta` | product (`usi:-:-:-:curl`) | `[label, class, NVD names, in winget]` |
+| `meta` | product (`usi:-:-:-:curl`) | `[label, class, NVD names, in winget, "reviewed" or "provisional"]` |
 | `ver` | product | versions, updates per build, packages built from each version |
 | `cpen` | product | CPE vendor/product patterns, CPE names per version |
 | `pkg` | `deb:*:curl`, `gem:-:rails`, `npm:@angular:core` | versions per distribution release, product it belongs to |
 | `kb` | `KB5044284` | builds it brings, updates it replaces |
+
+`renamed.json.gz` lists the retired names and the name that replaced each.
+`manifest.json` also says when each source was last read successfully.
 
 Example in Python: `hashlib.sha256(b"KB5044284").hexdigest()[:2]` gives the
 file of `kb` to read (`manifest.json` says 2 digits for that table). Files are
@@ -151,10 +156,25 @@ gzip-compressed, which keeps the site far below the 1 GB limit of GitHub Pages.
 
 `usi sync` is meant to run every day. The dictionary is append-only: a version
 that leaves a repository index stays in the dictionary. `.github/workflows/daily.yml`
-runs it on a schedule, then `usi export`; it publishes the full dictionary and
-the conversion table (`cpe-usi.tsv.gz`) as release assets, and deploys the
-search site to GitHub Pages without committing the data, so the history of the
-repository does not grow with it.
+runs it on a schedule, then `usi export`, and publishes to the release
+`dictionary`:
+
+| Asset | Content |
+|---|---|
+| `usi.sha256` | the files of the current base and their SHA-256 |
+| `usi-<generation>.sqlite.zst.NN` | the base, compressed, in parts: join them in order, then `zstd -d` |
+| `usi.previous.sha256` | the generation before, kept in case the last upload was cut |
+| `cpe-usi.tsv.gz` | every NVD CPE name and its identifier |
+| `products.tsv.gz` | every product |
+| `names.tsv.gz` | the names ledger: the name given to each NVD pair and winget package, and the redirects |
+| `stats.json` | counts, and when each source was last read successfully |
+
+The search site goes to GitHub Pages without committing the data, so the history
+of the repository does not grow with it. A source that fails is skipped for
+the day and the dictionary keeps what it read before; a source not read for 3
+days fails the run, after publishing. `tools/dictionary_release.sh` keeps the
+release complete at every moment: a run that starts with no usable base stops,
+unless it is started by hand with `bootstrap=true`.
 
 ## Data policy
 
@@ -164,6 +184,8 @@ provisional identifiers belong to a private overlay outside the repository.
 
 ## Licence
 
-Apache-2.0 for the whole repository: specification, tables, registry, vectors
-and code (`LICENSE`). `spec/types.json` and `spec/vectors/purl.json` derive from
-the Package URL specification, MIT (`NOTICE`, `LICENSES/`).
+Code, specification, type table and vectors: Apache-2.0 (`LICENSE`).
+`spec/types.json` and `spec/vectors/purl.json` derive from the Package URL
+specification, MIT (`NOTICE`, `LICENSES/`). The data the project creates
+(`registry/`, product names, names ledger, correspondences): CC0 1.0. Data read
+from public sources keeps its own terms (`DATA-NOTICE`).

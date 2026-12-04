@@ -1,0 +1,41 @@
+USI - Uniform Software Identifier: terms of the data
+=====================================================
+
+The code is under the Apache License 2.0 (LICENSE, NOTICE). The data has two
+kinds of content, with different terms.
+
+1. What the project creates: CC0 1.0
+------------------------------------
+
+The product names, the decisions of registry/ (names, synonyms, branches,
+components, renames, distribution tables) and, in what the daily run publishes,
+the names ledger (names.tsv.gz), the identifiers and the correspondences between
+identifiers (USI <-> CPE, USI <-> Package URL, USI <-> winget package) are
+dedicated to the public domain under CC0 1.0 Universal:
+https://creativecommons.org/publicdomain/zero/1.0/legalcode
+
+Use them for anything, with no condition. A mention of the project is welcome,
+not required.
+
+2. What comes from public sources: their own terms
+--------------------------------------------------
+
+The dictionary published by the daily run (release "dictionary", GitHub Pages
+site) also holds facts read from these sources, each under its own terms. None
+of it is stored in the git repository.
+
+- NVD CPE dictionary (NIST): CPE names and titles. This product uses data from
+  the NVD but is not endorsed or certified by the NVD.
+  https://nvd.nist.gov/developers/terms-of-use
+- winget-pkgs (Microsoft), MIT licence: package identifiers, names, versions.
+  https://github.com/microsoft/winget-pkgs
+- Microsoft Security Response Center update data: update numbers, product names,
+  builds. https://msrc.microsoft.com/
+- Package indexes of Debian, Ubuntu, Red Hat Universal Base Image, Rocky Linux,
+  AlmaLinux, CentOS and Alpine Linux (registry/sources.yaml): package names,
+  versions and source package names, as each distribution publishes them.
+- Language registries: PyPI, npm, crates.io, RubyGems and the Go module index:
+  package names and versions.
+
+Only names, versions and the links between them are kept: no package contents,
+no descriptions beyond the NVD titles, no personal data.

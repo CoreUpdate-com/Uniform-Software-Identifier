@@ -50,9 +50,11 @@ def download(url: str, cache: Path, log=print, headers: dict | None = None, max_
             missing.unlink(missing_ok=True)
             return path
         except urllib.error.HTTPError as exc:
-            if exc.code in (403, 404):
+            if exc.code in (404, 410):
                 missing.write_bytes(b"")
                 return None
+            # 403 is not "no such file": a server that refuses this machine must be
+            # seen as a failure, not as a source that has become empty.
             log(f"  HTTP {exc.code} on {url}, attempt {attempt + 1}")
         except (urllib.error.URLError, OSError) as exc:
             log(f"  {type(exc).__name__} on {url}, attempt {attempt + 1}")
@@ -80,13 +82,26 @@ class SourceMissing(RuntimeError):
     """A source the run cannot do without (one URL, no alternative) is not available today."""
 
 
+# Indexes read and skipped by ``fetch`` since the last ``reset``: the run reports
+# them, and a source that skipped half of its indexes or more has failed.
+FETCHED: dict[str, list] = {"read": [], "skipped": []}
+
+
+def reset() -> None:
+    FETCHED["read"].clear()
+    FETCHED["skipped"].clear()
+
+
 def fetch(url: str, cache: Path, log=print, headers: dict | None = None, max_age: float = MAX_AGE) -> Path | None:
     """``download`` for one index among many: a server that keeps failing skips this index for
     today instead of stopping the run. The dictionary keeps what earlier runs read."""
     try:
-        return download(url, cache, log, headers, max_age)
+        path = download(url, cache, log, headers, max_age)
+        FETCHED["read"].append(url)
+        return path
     except RuntimeError as exc:
         log(f"  skipped for today: {exc}")
+        FETCHED["skipped"].append(url)
         return None
 
 

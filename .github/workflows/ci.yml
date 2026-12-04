@@ -27,7 +27,7 @@ jobs:
         run: |
           curl -fsSL --retry 3 -H "Authorization: Bearer ${{ github.token }}" \
             "https://api.github.com/repos/${{ github.repository }}/tarball/${{ github.sha }}" | tar -xz --strip-components=1
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065  # v5
         with:
           python-version: ${{ matrix.python }}
       - name: Install (development mode, as the daily workflow does)

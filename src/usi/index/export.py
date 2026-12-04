@@ -10,10 +10,13 @@ key, so any tool, in any language, finds it with one request.
     site/data/v1/<table>/<hex>.json.gz {key: value, ...}, gzip-compressed
     site/data/v1/search/<ab>.json.gz   products whose name has a word starting with "ab"
     site/data/v1/synonyms.json.gz, branches.json.gz
+    site/data/v1/renamed.json.gz       [{from, to, date, note}]: retired names and their replacement
 
 Tables (key -> value):
     cpe   CPE 2.3 formatted name -> [usi, deprecated]
-    pair  "vendor:product" -> [product name, namespace or null]
+    pair  "vendor:product" and "part:vendor:product" -> [product name, namespace or null]
+          (look up the second first: NVD has 800 vendor:product pairs naming an
+          application and an operating system that are two products)
     name  name reduced to letters and digits -> [product names]
     meta  product (usi without version) -> [label, class, NVD names, in winget, "reviewed" or "provisional"]
     ver   product -> {"v": [[version, source]], "p": {build: [update]},
@@ -48,6 +51,7 @@ DIGITS = {"cpe": 3, "pair": 2, "name": 3, "meta": 3, "ver": 3, "cpen": 3, "pkg":
 CPE_NAMES_PER_VERSION = 200
 PACKAGES_PER_VERSION = 60
 _WORD_RE = re.compile(r"[a-z0-9]+")
+_PART_ORDER = {"a": 0, "o": 1, "h": 2}
 
 
 def shard(key: str, digits: int) -> str:
@@ -116,10 +120,20 @@ def export(db: sqlite3.Connection, out: Path, registry=None, page: str | None = 
         name_alias[key].add(slug)
     pairs_of: dict[str, list[str]] = collections.defaultdict(list)
     pair = _Table(data, "pair")
-    for key, slug, namespace in db.execute("SELECT key, slug, namespace FROM product_alias WHERE kind = 'cpe'"):
+    plain: dict[str, list] = {}
+    for key, slug, namespace in db.execute("SELECT key, slug, namespace FROM name_ledger WHERE kind = 'cpe' ORDER BY key"):
+        part, _, short = key.partition(":")
         pair.add(key, [slug, namespace or None])
+        # "vendor:product" alone: the application if there is one, then the system, then the hardware.
+        if short not in plain or _PART_ORDER.get(part, 9) < _PART_ORDER.get(plain[short][0], 9):
+            plain[short] = [part, slug, namespace or None]
+    if not plain:  # a dictionary built before the names ledger
+        for key, slug, namespace in db.execute("SELECT key, slug, namespace FROM product_alias WHERE kind = 'cpe' ORDER BY key, slug"):
+            plain.setdefault(key, ["", slug, namespace or None])
+    for short, (_, slug, namespace) in plain.items():
+        pair.add(short, [slug, namespace])
         if not namespace:
-            pairs_of[slug].append(key)
+            pairs_of[slug].append(short)
     tables["pair"] = pair.write()
     name = _Table(data, "name")
     for key, slugs in name_alias.items():
@@ -185,7 +199,7 @@ def export(db: sqlite3.Connection, out: Path, registry=None, page: str | None = 
         return None, ""
 
     # --- products: description, winget versions, updates
-    from .build import renamed, reviewed_names
+    from .build import reviewed_names
 
     reviewed = reviewed_names(registry_root)
     meta = _Table(data, "meta")
@@ -323,7 +337,8 @@ def export(db: sqlite3.Connection, out: Path, registry=None, page: str | None = 
     _write(data / "synonyms.json.gz", _dump([list(row) for row in synonyms]))
     branches = db.execute("SELECT slug, parent, label, note FROM branch ORDER BY parent, slug").fetchall()
     _write(data / "branches.json.gz", _dump([list(row) for row in branches]))
-    _write(data / "renamed.json.gz", _dump(renamed(registry_root)))
+    _write(data / "renamed.json.gz", _dump([{"from": old, "to": new, "date": date, "note": note}
+                                            for old, new, date, note in db.execute("SELECT old, new, date, note FROM redirect ORDER BY old")]))
     from .names import owners
 
     _write(data / "owners.json.gz", _dump(sorted(owners(db))))  # products holding their plain name, for name lookups
@@ -346,6 +361,12 @@ def export(db: sqlite3.Connection, out: Path, registry=None, page: str | None = 
             counts["product"], counts["package"], counts["pkgname"], counts["cpe"]),
         "tables": {name: info["digits"] for name, info in tables.items() if "digits" in info},
         "sizes": tables, "distro": distro,
+        "schema": (db.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone() or [None])[0],
+        "sources": {key[len("source:"):]: {k: v for k, v in json.loads(value).items() if k in ("ok", "failed")}
+                    for key, value in db.execute("SELECT key, value FROM meta WHERE key LIKE 'source:%'")},
+        # "reviewed": a person decided the name. "provisional": given by the automatic rules; it does not
+        # change by itself (names ledger), and a review may still replace it, leaving a redirect.
+        "status": ["reviewed", "provisional"],
         "types": types,  # [namespace case, name case, name rule, version case, version rule, kind] of each type
         "rule": "file of a key: <table>/<first N hex digits of sha256(utf-8 key)>.json.gz (a gzip-compressed JSON object), N given per table",
     }
@@ -386,4 +407,7 @@ def release_files(db: sqlite3.Connection, out: Path) -> list[Path]:
         for slug, namespace, label, cls, names in db.execute("SELECT slug, namespace, label, class, names FROM product ORDER BY slug"):
             handle.write(f"usi:-:{namespace or '-'}:-:{slug}\t{label}\t{cls}\t{names}\n")
     written.append(path)
+    from .ledger import dump
+
+    written.append(dump(db, out / "names.tsv.gz"))  # the names given so far: what a rebuild cannot compute again
     return written

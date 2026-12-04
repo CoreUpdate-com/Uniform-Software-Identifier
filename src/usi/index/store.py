@@ -93,18 +93,63 @@ CREATE TABLE IF NOT EXISTS branch (
     slug TEXT PRIMARY KEY, parent TEXT NOT NULL, label TEXT NOT NULL, note TEXT
 ) WITHOUT ROWID;
 
+-- The names ledger (ledger.py): the product name each source key received, kept
+-- from one day to the next. kind is "cpe" (key "part:vendor:product") or
+-- "winget" (key: package identifier). Rows are never deleted.
+CREATE TABLE IF NOT EXISTS name_ledger (
+    kind TEXT NOT NULL, key TEXT NOT NULL, namespace TEXT NOT NULL DEFAULT '', slug TEXT NOT NULL,
+    first_seen TEXT NOT NULL, changed TEXT,
+    PRIMARY KEY (kind, key)
+) WITHOUT ROWID;
+CREATE INDEX IF NOT EXISTS name_ledger_slug ON name_ledger (slug, namespace);
+
+-- Product names that were replaced: an identifier written with the old name leads to the new one.
+-- An old name is never given to another product.
+CREATE TABLE IF NOT EXISTS redirect (
+    old TEXT PRIMARY KEY, new TEXT NOT NULL, date TEXT NOT NULL, note TEXT
+) WITHOUT ROWID;
+
 -- Full-text search over everything that has a name.
 CREATE VIRTUAL TABLE IF NOT EXISTS label USING fts5 (text, kind UNINDEXED, ref UNINDEXED, tokenize = "unicode61 remove_diacritics 2");
 """
 
 
-def connect(path: Path) -> sqlite3.Connection:
-    path.parent.mkdir(parents=True, exist_ok=True)
+# Version of the layout above. A change that an existing dictionary cannot take
+# with CREATE ... IF NOT EXISTS gets a new number and a step in _migrate.
+SCHEMA_VERSION = 2
+# Tables that only grow: a run that ends with fewer rows than it started with lost data.
+APPEND_ONLY = ("package", "pkgname", "winget", "winget_key", "cpe", "patch", "name_ledger", "redirect")
+
+
+class MissingDictionary(FileNotFoundError):
+    """The dictionary file does not exist (it is downloaded or built with "usi sync")."""
+
+
+def connect(path: Path, create: bool = True) -> sqlite3.Connection:
+    if not create and not Path(path).is_file():
+        raise MissingDictionary(f"no dictionary at {path}: build it with 'usi sync --db {path}', or download it from the release 'dictionary'")
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
     db = sqlite3.connect(path)
     db.execute("PRAGMA journal_mode = WAL")
     db.execute("PRAGMA synchronous = NORMAL")
     db.executescript(SCHEMA)
+    _migrate(db)
     return db
+
+
+def _migrate(db: sqlite3.Connection) -> None:
+    row = db.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
+    found = int(row[0]) if row else None
+    if found is not None and found > SCHEMA_VERSION:
+        raise RuntimeError(f"this dictionary has layout {found}; this version of usi reads up to {SCHEMA_VERSION}: update usi")
+    # Version 1 (no number recorded) differs only by tables CREATE ... IF NOT EXISTS added.
+    if found != SCHEMA_VERSION:
+        set_meta(db, "schema_version", str(SCHEMA_VERSION))
+        db.commit()
+
+
+def append_only_counts(db: sqlite3.Connection) -> dict[str, int]:
+    return {table: db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] for table in APPEND_ONLY}
 
 
 def set_meta(db: sqlite3.Connection, key: str, value: str) -> None:
@@ -112,7 +157,7 @@ def set_meta(db: sqlite3.Connection, key: str, value: str) -> None:
 
 
 def counts(db: sqlite3.Connection) -> dict:
-    out = {table: db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] for table in ("package", "pkgname", "winget", "winget_key", "cpe", "product")}
+    out = {table: db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] for table in APPEND_ONLY + ("product",)}
     out["package_versions"] = {
         f"{t}:{ns or '-'}": n
         for t, ns, n in db.execute(

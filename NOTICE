@@ -1,9 +1,12 @@
 USI - Uniform Software Identifier
 Copyright 2026 CoreUpdate
 
-Licensed under the Apache License, Version 2.0 (see LICENSE). The licence
-covers the whole repository: specification, type table, registry, conformance
-vectors, reference implementation and tools.
+Licensed under the Apache License, Version 2.0 (see LICENSE): specification,
+type table, conformance vectors, reference implementation and tools.
+
+The data the project creates (registry/, product names, the names ledger,
+identifiers and correspondences) is dedicated to the public domain under
+CC0 1.0. Data read from public sources keeps its own terms. See DATA-NOTICE.
 
 Third-party material
 --------------------

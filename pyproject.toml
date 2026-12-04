@@ -8,8 +8,8 @@ version = "0.2.0"
 description = "USI (Uniform Software Identifier): names software, operating systems, firmware and hardware; mirrors Package URL for packages"
 readme = "README.md"
 requires-python = ">=3.11"
-license = "Apache-2.0"
-license-files = ["LICENSE", "NOTICE", "LICENSES/*"]
+license = "Apache-2.0 AND CC0-1.0"
+license-files = ["LICENSE", "NOTICE", "DATA-NOTICE", "LICENSES/*"]
 dependencies = ["PyYAML>=6"]
 
 [project.urls]

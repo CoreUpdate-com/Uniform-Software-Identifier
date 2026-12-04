@@ -211,7 +211,7 @@ const T = {
     exRhel:"The package Red Hat Enterprise Linux 9 ships", exCentos:"An old one: a CentOS 3 package", exAlpine:"An Alpine 3.22 package",
     exGem:"A Ruby gem", exNpm:"An npm package, with its scope", exPypi:"A Python module", exCargo:"A Rust crate",
     exWin:"Windows 11 24H2, with its full build number", exKb:"A Windows update, by its KB number", exSap:"A SAP component, named as the system reports it", exSapNote:"A SAP Security Note, by its number",
-    exFw:"Firmware numbered per hardware model", exPattern:"A search pattern: distribution unknown",
+    exHw:"A system on a hardware model: FortiOS on a FortiGate 60F", exFw:"Firmware numbered per hardware model", exPattern:"A search pattern: distribution unknown",
     marks:"“-” means the field does not apply. “*” means any value, or unknown, and only appears in search patterns.",
     namesTitle:"One name per product", namesLead:"Publishers rename products and change hands. The product keeps one name; the others lead to it.",
     synTitle:"Other names", synText:"Ethereal became Wireshark; ESXi moved from VMware to Broadcom. Each is one product, found under any of its names.",
@@ -312,7 +312,7 @@ const T = {
     exRhel:"Le paquet livré par Red Hat Enterprise Linux 9", exCentos:"Un ancien : un paquet CentOS 3", exAlpine:"Un paquet Alpine 3.22",
     exGem:"Un gem Ruby", exNpm:"Un paquet npm, avec sa portée", exPypi:"Un module Python", exCargo:"Un crate Rust",
     exWin:"Windows 11 24H2, avec son numéro de build complet", exKb:"Une mise à jour Windows, par son numéro KB", exSap:"Un composant SAP, nommé comme le système l'annonce", exSapNote:"Une SAP Security Note, par son numéro",
-    exFw:"Un firmware numéroté par modèle de matériel", exPattern:"Un motif de recherche : distribution inconnue",
+    exHw:"Un système sur un modèle de matériel : FortiOS sur un FortiGate 60F", exFw:"Un firmware numéroté par modèle de matériel", exPattern:"Un motif de recherche : distribution inconnue",
     marks:"« - » signifie que le champ est sans objet. « * » signifie n'importe quelle valeur, ou inconnu, et n'apparaît que dans les motifs de recherche.",
     namesTitle:"Un seul nom par produit", namesLead:"Les éditeurs renomment leurs produits et changent de mains. Le produit garde un seul nom ; les autres y mènent.",
     synTitle:"Autres noms", synText:"Ethereal est devenu Wireshark ; ESXi est passé de VMware à Broadcom. Chacun reste un seul produit, que l'on retrouve sous tous ses noms.",
@@ -395,7 +395,7 @@ const EXAMPLES = [["exProduct","usi:-:-:-:curl:8.18.0"],["exUbuntu","usi:deb:ubu
   ["exDebian","usi:deb:debian:12:vim:2:9.0.1378-2+deb12u2"],["exRhel","usi:rpm:rhel:9:openssl:1:3.5.9-1.el9_9"],["exCentos","usi:rpm:centos:3:openssl:0.9.7a-33.26"],
   ["exAlpine","usi:apk:alpine:3.22:openssl:3.5.10-r0"],["exGem","usi:gem:-:-:rails:8.1.4"],["exNpm","usi:npm:@angular:-:core:17.3.0"],
   ["exPypi","usi:pypi:-:-:requests:2.32.3"],["exCargo","usi:cargo:-:-:serde:1.0.229"],
-  ["exWin","usi:-:-:-:windows_11_24h2:10.0.26100.2033"],["exKb","usi:patch:microsoft:-:KB5044284"],["exSap","usi:-:-:-:sap_basis:757"],["exSapNote","usi:patch:sap:-:3594142"],["exFw","usi:-:dell_latitude_7440:-:firmware:1.12.0"],
+  ["exWin","usi:-:-:-:windows_11_24h2:10.0.26100.2033"],["exKb","usi:patch:microsoft:-:KB5044284"],["exSap","usi:-:-:-:sap_basis:757"],["exSapNote","usi:patch:sap:-:3594142"],["exHw","usi:-:-:-:fortios:7.4.3?hw=fortinet_fortigate_60f"],["exFw","usi:-:dell_latitude_7440:-:firmware:1.12.0"],
   ["exPattern","usi:deb:*:*:libtimedate-perl:2.3300-2"]];
 // Demonstration data, used when the page is opened without the dictionary behind it.
 const DEMO = [
@@ -423,13 +423,14 @@ const DEMO = [
   {base:"usi:patch:microsoft:-:KB5044284", kind:"update", title:"KB5044284", detail:"Windows 11 Version 24H2", v:[]},
   {base:"usi:-:-:-:windows_11_24h2", kind:"operating system", title:"windows 11 24h2", detail:"microsoft windows 11 24h2", v:["10.0.26100.2033","10.0.26100.1742"]},
   {base:"usi:-:-:-:sap_basis", kind:"application", title:"sap basis", detail:"sap basis", v:["914","758","757","756","755","750","740"]},
+  {base:"usi:-:-:-:fortios", kind:"operating system", title:"fortios", detail:"fortinet fortios", v:["7.6.4","7.4.8","7.4.3","7.2.11","7.0.17"]},
   {base:"usi:-:-:-:fortinet_fortigate_60f", kind:"hardware", title:"fortinet fortigate 60f", detail:"fortinet fortigate 60f", v:[]}
 ];
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 let lang = "", t = T.en, live = false, seq = 0, timer, current = null, lastItems = null;
 try { lang = localStorage.getItem("usi-lang") || ""; } catch (e) { lang = ""; }
-if (!T[lang]) lang = (navigator.language || "en").slice(0, 2) === "fr" ? "fr" : "en";
+if (!T[lang]) lang = "en";  // English by default; French when the visitor picks it (remembered)
 
 // An identifier with each field in its colour.
 function paint(node, text) {
@@ -627,7 +628,7 @@ const S = (() => {
     if (row) return [row[0], row[1] ? "cpe_deprecated" : "cpe_exact"];
     const f = name.split(/(?<!\\):/).map(x => x === "*" || x === "-" ? x : x.replace(/\\(.)/g, "$1"));
     const [, , part, vendor, product, ver, update, edition, language, swEdition, targetSw, targetHw] = f;
-    const pair = await lookup("pair", vendor + ":" + product);
+    const pair = await lookup("pair", part + ":" + vendor + ":" + product) || await lookup("pair", vendor + ":" + product);
     let slug = pair ? pair[0] : slugify(part === "h" ? vendor + "_" + product : product), ns = pair && pair[1] ? pair[1] : "-";
     let version = ver === "*" ? "*" : ver === "-" ? "" : (update !== "*" && update !== "-" ? ver + "-" + update : ver);
     let ed = swEdition !== "*" && swEdition !== "-" ? swEdition : edition;
@@ -651,7 +652,7 @@ const S = (() => {
         const n = normalize(p[1].toLowerCase(), p[2], p[3], p[4], p.slice(5).join(":"));
         usi = n.base + (n.version ? ":" + n.version : "") + (text.includes("?") ? text.slice(text.indexOf("?")) : ""); how = "usi"; kind = "USI";
         const q = usi.split(":");
-        if (q[1] === "-" && renamed[q[4]]) { q[4] = renamed[q[4]]; usi = q.join(":"); how = "renamed"; }
+        if (q[1] === "-" && q[2] === "-" && renamed[q[4]]) { q[4] = renamed[q[4]]; usi = q.join(":"); how = "renamed"; }
       } else if (low.startsWith("pkg:")) {
         const n = fromPurl(text); usi = n.base + (n.version ? ":" + n.version : ""); how = "purl"; kind = "Package URL";
       } else if (low.startsWith("cpe:")) {
@@ -841,7 +842,7 @@ function demoRelated(usi) {
 // Demonstration: the CPE vendor/product pairs NVD uses for a few products.
 const DEMO_CPE = { firefox:["a:mozilla:firefox"], firefox_esr:["a:mozilla:firefox"], wireshark:["a:wireshark:wireshark","a:ethereal:ethereal"], esxi:["o:vmware:esxi","o:vmware:vsphere_esxi"],
   acrobat_reader:["a:adobe:acrobat_reader","a:adobe:reader","a:adobe:adobe_reader"], "notepad++":["a:notepad-plus-plus:notepad\\+\\+","a:don_ho:notepad\\+\\+"], "7-zip":["a:7-zip:7-zip"],
-  curl:["a:haxx:curl","a:curl_project:curl"], fortinet_fortigate_60f:["h:fortinet:fortigate_60f"], sap_basis:["a:sap:basis","a:sap:sap_basis","a:sap:netweaver_application_server_abap"], openssl:["a:openssl:openssl"],
+  curl:["a:haxx:curl","a:curl_project:curl"], fortinet_fortigate_60f:["h:fortinet:fortigate_60f"], fortios:["o:fortinet:fortios"], sap_basis:["a:sap:basis","a:sap:sap_basis","a:sap:netweaver_application_server_abap"], openssl:["a:openssl:openssl"],
   angular:["a:angular:angular|node.js"], express:["a:openjsf:express|node.js"], rails:["a:rubyonrails:rails"], nokogiri:["a:nokogiri:nokogiri"], requests:["a:python:requests"] };
 // The product a language package belongs to: for a scoped npm package, the scope names the project.
 const demoProductOf = p => { const scope = p[2].startsWith("@") ? p[2].slice(1) : null; return scope && DEMO_CPE[scope] ? scope : p[4]; };
@@ -1074,7 +1075,7 @@ function stats() {
   else if (mode === "live") api("api/stats", {}).then(say, () => {});
   else $("stats").textContent = "";
 }
-["firefox", "ethereal", "broadcom esxi", "adobe reader", "openssl", "rails", "@angular/core", "KB5044284", "sap basis", "fortigate 60f", "cpe:2.3:a:haxx:curl:8.18.0", "pkg:gem/rails@8.1.4"].forEach(word => {
+["firefox", "ethereal", "broadcom esxi", "adobe reader", "openssl", "rails", "@angular/core", "KB5044284", "sap basis", "fortios", "cpe:2.3:a:haxx:curl:8.18.0", "pkg:gem/rails@8.1.4"].forEach(word => {
   const b = el("button", null, word); b.type = "button";
   b.addEventListener("click", () => { $("q").value = word; search(); $("q").focus(); });
   $("tries").append(b);

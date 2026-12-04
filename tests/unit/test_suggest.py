@@ -157,7 +157,7 @@ def test_a_release_channel_is_not_a_version_of_the_product(db):
 
 def test_names_have_a_status_and_a_replaced_name_keeps_leading_to_its_product(db, monkeypatch):
     monkeypatch.setattr(suggest, "_reviewed", lambda: frozenset({"firefox"}))
-    monkeypatch.setattr(suggest, "_renamed", lambda: {"old_curl_name": "curl"})
+    db.execute("INSERT INTO redirect (old, new, date, note) VALUES ('old_curl_name', 'curl', '2026-12-05', 'test')")
     by_base = {item["base"]: item for item in suggest.suggest(db, "firefox")}
     assert by_base["usi:-:-:-:firefox"]["status"] == "reviewed"
     assert by_base["usi:-:-:-:firefox_focus"]["status"] == "provisional"

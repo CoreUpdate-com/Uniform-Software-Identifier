@@ -166,7 +166,9 @@ def from_cpe(db: sqlite3.Connection, text: str) -> tuple[str, str]:
     fields = split(name)
     if fields is None:
         raise UsiError(f"not a CPE name: {text!r}")
-    alias = db.execute("SELECT slug, namespace FROM product_alias WHERE kind = 'cpe' AND key = ?", (f"{fields['vendor']}:{fields['product']}",)).fetchone()
+    # The ledger knows the part: "a:cisco:ios" and "o:cisco:ios" may be two products.
+    alias = db.execute("SELECT slug, namespace FROM name_ledger WHERE kind = 'cpe' AND key = ?",
+                       (f"{fields['part']}:{fields['vendor']}:{fields['product']}",)).fetchone()         or db.execute("SELECT slug, namespace FROM product_alias WHERE kind = 'cpe' AND key = ?", (f"{fields['vendor']}:{fields['product']}",)).fetchone()
     names = {(fields["part"], fields["vendor"], fields["product"]): (alias[1] or None, alias[0], "")} if alias else {}
     branches = {(parent, label.lower()): slug for slug, parent, label in db.execute("SELECT slug, parent, label FROM branch")}
     converter = Converter(names, branches)
@@ -189,7 +191,7 @@ def _direct(db: sqlite3.Connection, query: str, registry) -> list[dict] | None:
     try:
         if head.startswith("usi:"):
             usi, how, kind = normalize(parse_pattern(query)), "usi", "USI"
-            moved = _renamed().get(usi.name) if usi.type == "-" and isinstance(usi.name, str) else None
+            moved = _renamed(db).get(usi.name) if usi.type == "-" and usi.namespace is None and isinstance(usi.name, str) else None
             if moved:  # a provisional name replaced after review keeps leading to its product
                 usi = Usi(usi.type, usi.namespace, usi.release, moved, usi.version, usi.qualifiers)
                 how = "renamed"
@@ -219,11 +221,11 @@ def _reviewed() -> frozenset[str]:
     return frozenset(reviewed_names())
 
 
-@functools.lru_cache(maxsize=1)
-def _renamed() -> dict[str, str]:
-    from .build import renamed
+def _renamed(db: sqlite3.Connection) -> dict[str, str]:
+    """Retired product names and the name that replaced each (the redirects of the names ledger)."""
+    from .ledger import redirects
 
-    return {entry["from"]: entry["to"] for entry in renamed()}
+    return redirects(db)
 
 
 def suggest(db: sqlite3.Connection, query: str, limit: int = 20, registry=None) -> list[dict]:

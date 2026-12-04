@@ -32,7 +32,13 @@ $USI scan -o scan.json
 echo "== sync of one small source, then the static export"
 $USI sync --db usi.sqlite --cache cache --only apk > sync.log
 $USI export --db usi.sqlite --site site --release release > export.log
-test -f site/index.html && test -f site/data/v1/manifest.json && test -f release/cpe-usi.tsv.gz
+test -f site/index.html && test -f site/data/v1/manifest.json && test -f release/cpe-usi.tsv.gz && test -f release/names.tsv.gz
+echo "== checks of the daily run"
+$USI verify --db usi.sqlite
+$USI check --db usi.sqlite --days 3
+$USI names dump names.tsv.gz --db usi.sqlite >/dev/null
+if $USI stats --db missing.sqlite 2>/dev/null; then echo "a missing dictionary must be an error"; exit 1; fi
+test ! -e missing.sqlite
 "$PYTHON" - <<'EOF'
 import gzip, hashlib, json, pathlib
 data = pathlib.Path("site/data/v1")

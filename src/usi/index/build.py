@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import datetime
+import json
 import re
+import time
 import sqlite3
 from pathlib import Path
 
@@ -11,7 +13,7 @@ import yaml
 
 from .. import _paths
 from ..resolve import windows
-from . import naming, registries, sources, store
+from . import guard, ledger, naming, registries, sources, store
 from .cpe_names import Converter, slugify, split
 
 ROOT = _paths.root()
@@ -127,7 +129,17 @@ def _winget(db: sqlite3.Connection, config: dict, cache: Path, today: str, log) 
     db.commit()
 
 
-def _nvd(db: sqlite3.Connection, config: dict, cache: Path, today: str, log, local: Path | None, registry_root: Path) -> None:
+def _follow_redirects(db: sqlite3.Connection, kind: str) -> None:
+    """Entries of the ledger that lead to a retired name lead to the name that replaced it."""
+    for old, new in db.execute("SELECT old, new FROM redirect").fetchall():
+        db.execute("UPDATE name_ledger SET slug = ? WHERE kind = ? AND slug = ? AND namespace = ''", (new, kind, old))
+
+
+NVD_SHRINK = 0.9
+
+
+def _nvd(db: sqlite3.Connection, config: dict, cache: Path, today: str, log, local: Path | None, registry_root: Path,
+         max_new_names: int | None = None) -> None:
     # First pass: what the whole dictionary says about each (part, vendor, product) pair.
     pairs: dict[tuple[str, str, str], naming.Pair] = {}
     edges: set[tuple[tuple, tuple]] = set()
@@ -161,8 +173,21 @@ def _nvd(db: sqlite3.Connection, config: dict, cache: Path, today: str, log, loc
         rule = ((components.get(vendor) or {}).get("products") or {}).get(product)
         if rule:  # the pair is a technical component under another name
             names[(part, vendor, product)] = (None, rule if isinstance(rule, str) else rule["product"], "reviewed decision: technical component")
+    # A feed much smaller than the last one read is a broken download or a broken
+    # publication: reading it would make the dictionary forget nothing, but names
+    # would be decided on a part of NVD. Skip it for today.
+    previous = int((db.execute("SELECT value FROM meta WHERE key = 'nvd_names'").fetchone() or ["0"])[0])
+    if count < NVD_SHRINK * previous:
+        raise sources.SourceMissing(f"NVD feed of {count} names, against {previous} at the last reading: not read today")
+    names, report = ledger.stabilise(names, ledger.load(db, "cpe"), set(ledger.redirects(db)))
+    guard.check_new_names(len(report["new"]), len(pairs), max_new_names, log)
+    made = ledger.write(db, "cpe", report["new"], report["changed"], today, log)
+    _follow_redirects(db, "winget")
+    store.set_meta(db, "nvd_names", str(count))
+    store.set_meta(db, "names_today", json.dumps({"new": len(report["new"]), "changed": len(report["changed"]), "redirects": made}))
     converter = Converter(names, routed, components)
     log(f"  nvd: {count} names, {len(pairs)} vendor/product pairs, {len({(n, s) for n, s, _ in names.values()})} products")
+    log(f"  names: {len(report['new'])} new pairs, {len(report['changed'])} moved by a decision or by NVD, {made} redirects")
 
     products: dict[tuple[str, str], list] = {}
     titles: dict[str, set[str]] = {}
@@ -298,6 +323,8 @@ def _apply_components(db: sqlite3.Connection, registry_root: Path, log) -> None:
         for product, rule in (rules.get("products") or {}).items():
             db.execute("UPDATE OR REPLACE product_alias SET slug = ?, basis = 'reviewed decision: technical component' WHERE kind = 'cpe' AND key = ? AND namespace = ''",
                        (rule if isinstance(rule, str) else rule["product"], f"{vendor}:{product}"))
+            _ledger_move(db, vendor, product, rule if isinstance(rule, str) else rule["product"], datetime.date.today().isoformat(),
+                         "reviewed decision: technical component", log)
         # Products of this vendor that no name leads to any more, and the components that appear.
         for (slug,) in db.execute("SELECT slug FROM product WHERE vendor = ? AND namespace = '' AND names > 0", (vendor,)).fetchall():
             if slug not in counts and not db.execute("SELECT 1 FROM product_alias WHERE kind = 'cpe' AND slug = ? AND namespace = ''", (slug,)).fetchone():
@@ -406,13 +433,19 @@ def winget_channel(package_id: str) -> str | None:
     return None
 
 
-def _link_names(db: sqlite3.Connection, log) -> None:
+def _link_names(db: sqlite3.Connection, log, today: str = "") -> None:
     """Link winget packages and display names to product names.
 
     A winget package joins an existing product when its publisher and name match
     a vendor and product, or when its name alone matches a single product. A
-    package that matches nothing becomes a product named after it.
+    package that matches nothing becomes a product named after it. A package the
+    names ledger knows keeps the name it received, unless a reviewed branch now
+    names it.
     """
+    held = ledger.load(db, "winget")
+    moved = ledger.redirects(db)
+    new_entries: dict[str, tuple] = {}
+    changes: dict[str, tuple] = {}
     by_vendor_product: dict[str, set[str]] = {}
     by_product: dict[str, set[str]] = {}
     for key, slug in db.execute("SELECT key, slug FROM product_alias WHERE kind = 'cpe' AND namespace = ''"):
@@ -425,7 +458,7 @@ def _link_names(db: sqlite3.Connection, log) -> None:
     # Products created from winget by an earlier run are rebuilt from scratch (NVD products have names > 0).
     db.execute("DELETE FROM product WHERE names = 0")
     slugs = {slug for (slug,) in db.execute("SELECT slug FROM product WHERE namespace = ''")}
-    links, names, created = [], {}, []
+    links, names, created = [], {}, {}
     stats: dict[str, int] = {}
     slug_of: dict[str, str] = {}
     branch_of = {(parent, label.lower()): slug for slug, parent, label in db.execute("SELECT slug, parent, label FROM branch")}
@@ -453,21 +486,31 @@ def _link_names(db: sqlite3.Connection, log) -> None:
             if slug:
                 break
         if slug is None:
-            slug = slugify(key)
+            slug = ledger.resolve(slugify(key), moved)
             if slug in slugs:
                 basis = "same name as an existing product"
             elif not naming.compact(slug):
                 continue
             else:
                 basis = "new product named after the winget package"
-                slugs.add(slug)
-                created.append((slug, "", "a", display, publisher, package, 0))
         # "Mozilla.Firefox.ESR": a part of the identifier that names a branch of the product.
         for part in parts[1:]:
             branch = branch_of.get((slug, part.lower()))
             if branch:
                 slug, basis = branch, basis + ", branch named in the identifier"
                 break
+        known = held.get(package_id)
+        if known is None:
+            new_entries[package_id] = (None, slug)
+        else:
+            kept = ledger.resolve(known[1], moved)
+            if kept != slug and "branch named in the identifier" not in basis:
+                slug, basis = kept, "name kept from an earlier day"
+            elif kept != slug:
+                changes[package_id] = ((None, kept), (None, slug), "reviewed decision: branch named in the identifier")
+        if slug not in slugs:
+            slugs.add(slug)
+            created[slug] = (slug, "", "a", display, publisher, package, 0)
         # "Mozilla.Firefox.Nightly": the same product on another release channel. It is
         # found under the product, but its versions are not versions of the product.
         channel = winget_channel(package_id)
@@ -477,7 +520,9 @@ def _link_names(db: sqlite3.Connection, log) -> None:
         slug_of[package_id] = slug
         links.append((package_id, slug, basis))
         names.setdefault(k_name, set()).add(slug)
-    db.executemany("INSERT OR IGNORE INTO product (slug, namespace, class, label, vendor, cpe_product, names) VALUES (?, ?, ?, ?, ?, ?, ?)", created)
+    db.executemany("INSERT OR IGNORE INTO product (slug, namespace, class, label, vendor, cpe_product, names) VALUES (?, ?, ?, ?, ?, ?, ?)", list(created.values()))
+    made = ledger.write(db, "winget", new_entries, changes, today or datetime.date.today().isoformat(), log)
+    log(f"  winget: {len(new_entries)} new packages in the names ledger, {len(changes)} moved by a decision, {made} redirects")
     db.execute("DELETE FROM product_alias WHERE kind IN ('winget', 'name')")
     db.executemany("INSERT OR IGNORE INTO product_alias (kind, key, slug, namespace, basis) VALUES ('winget', ?, ?, '', ?)", links)
     # Display-name keys: product strings and vendor + product, then winget names.
@@ -494,7 +539,37 @@ def _link_names(db: sqlite3.Connection, log) -> None:
         log(f"  winget: {total:>6} packages linked by: {basis}")
 
 
-def _apply_decisions(db: sqlite3.Connection, registry_root: Path, log) -> None:
+def _ledger_move(db: sqlite3.Connection, vendor: str, product: str, target: str, today: str, note: str, log) -> None:
+    """A reviewed decision moved the NVD pair vendor:product (any part) to the product target: record it in the ledger."""
+    keys = [ledger.cpe_key(part, vendor, product) for part in ("a", "o", "h")]
+    changed = {key: ((namespace or None, slug), (None, target), note)
+               for key, namespace, slug in db.execute("SELECT key, namespace, slug FROM name_ledger WHERE kind = 'cpe' AND key IN (?, ?, ?)", keys)
+               if (namespace or None, slug) != (None, target)}
+    if changed:
+        ledger.write(db, "cpe", {}, changed, today, log)
+
+
+def _apply_renames(db: sqlite3.Connection, registry_root: Path, log) -> None:
+    """Apply registry/products/renamed.yaml: a reviewed new name for a product, the old one becoming a redirect."""
+    total = 0
+    for entry in renamed(registry_root):
+        old, new = entry["from"], entry["to"]
+        if not ledger.rename(db, old, new, str(entry.get("date") or datetime.date.today().isoformat()), entry.get("note")):
+            continue
+        total += 1
+        prefix = f"usi:-:-:-:{old}"
+        for name, usi in db.execute("SELECT name, usi FROM cpe WHERE usi = ? OR usi LIKE ? OR usi LIKE ?", (prefix, prefix + ":%", prefix + "?%")).fetchall():
+            db.execute("UPDATE cpe SET usi = ? WHERE name = ?", (f"usi:-:-:-:{new}" + usi[len(prefix):], name))
+        db.execute("UPDATE OR REPLACE product_alias SET slug = ? WHERE slug = ? AND namespace = ''", (new, old))
+        db.execute("UPDATE OR IGNORE product SET slug = ? WHERE slug = ? AND namespace = ''", (new, old))
+        db.execute("DELETE FROM product WHERE slug = ? AND namespace = ''", (old,))
+        db.execute("UPDATE patch SET slug = ? WHERE slug = ?", (new, old))
+    db.commit()
+    if total:
+        log(f"  renames: {total} reviewed renames applied")
+
+
+def _apply_decisions(db: sqlite3.Connection, registry_root: Path, log, today: str = "") -> None:
     """Apply the synonym and branch files to a dictionary that is already built.
 
     A full pass over the NVD feed does the same; this one only touches the pairs
@@ -515,6 +590,7 @@ def _apply_decisions(db: sqlite3.Connection, registry_root: Path, log) -> None:
                     moved += 1
             db.execute("UPDATE OR REPLACE product_alias SET slug = ?, basis = 'reviewed decision: another name of this product' "
                        "WHERE kind = 'cpe' AND key = ?", (target, key))
+            _ledger_move(db, vendor, product, target, today or datetime.date.today().isoformat(), "reviewed decision: another name of this product", log)
             if not db.execute("SELECT 1 FROM product_alias WHERE kind = 'cpe' AND slug = ? AND namespace = ''", (old,)).fetchone():
                 count = db.execute("SELECT names FROM product WHERE slug = ? AND namespace = ''", (old,)).fetchone()
                 db.execute("DELETE FROM product WHERE slug = ? AND namespace = ''", (old,))
@@ -523,6 +599,7 @@ def _apply_decisions(db: sqlite3.Connection, registry_root: Path, log) -> None:
     for entry in _branches(registry_root):
         for key in entry.get("cpe") or ():  # a pair NVD has for the branch itself
             db.execute("UPDATE OR REPLACE product_alias SET slug = ?, basis = 'reviewed decision' WHERE kind = 'cpe' AND key = ?", (entry["product"], key))
+            _ledger_move(db, *key.split(":", 1), entry["product"], today or datetime.date.today().isoformat(), "reviewed decision: branch", log)
         for edition in entry.get("editions") or ():
             for (key,) in db.execute("SELECT key FROM product_alias WHERE kind = 'cpe' AND slug = ? AND namespace = ''", (entry["of"],)).fetchall():
                 vendor, _, product = key.partition(":")
@@ -554,25 +631,57 @@ def _labels(db: sqlite3.Connection, log) -> None:
 
 
 def sync(db_path: Path = DEFAULT_DB, cache: Path = DEFAULT_CACHE, only=ALL, nvd_file: Path | None = None,
-         registry_root: Path | None = None, log=print) -> dict:
+         registry_root: Path | None = None, log=print, max_new_names: int | None = None) -> dict:
+    """Read the sources named in ``only`` and update the dictionary.
+
+    Each source is a step of its own: a source that fails today is reported and
+    skipped, the dictionary keeps what earlier runs read from it. Its status is
+    kept in meta ("source:<name>": last good day, last failure, duration), so a
+    source failing day after day is seen (``guard.stale``). The append-only
+    tables are counted before and after: a run that lost rows raises GuardError.
+    """
     config = yaml.safe_load(((registry_root or ROOT / "registry") / "sources.yaml").read_text(encoding="utf-8"))
     today = datetime.datetime.now(datetime.timezone.utc).date().isoformat()
     db = store.connect(db_path)
     root = registry_root or ROOT / "registry"
     failed: list[str] = []
+    durations: dict[str, float] = {}
+    before = store.append_only_counts(db)
 
-    def step(name: str, work) -> None:
-        """One source. A source that fails today is reported and skipped: the dictionary keeps
-        what earlier runs read from it, and the other sources are still read."""
+    def step(name: str, work, source: bool = True) -> None:
         log(f"[{name}]")
+        sources.reset()
+        began = time.monotonic()
+        error = None
         try:
             work()
+            read, skipped = len(sources.FETCHED["read"]), len(sources.FETCHED["skipped"])
+            if skipped and skipped >= read:
+                raise sources.SourceMissing(f"{skipped} of {read + skipped} indexes could not be read")
+        except guard.GuardError:
+            db.rollback()
+            raise
         except Exception as exc:  # noqa: BLE001 - any failure of one source must not stop the others
             db.rollback()
+            error = f"{type(exc).__name__}: {exc}"
             failed.append(name)
-            log(f"  {name}: FAILED today ({type(exc).__name__}: {exc})")
+            log(f"  {name}: FAILED today ({error})")
+        durations[name] = round(time.monotonic() - began, 1)
+        if source:
+            key = f"source:{name}"
+            row = db.execute("SELECT value FROM meta WHERE key = ?", (key,)).fetchone()
+            status = json.loads(row[0]) if row else {}
+            status.update({"seconds": durations[name], "skipped": len(sources.FETCHED["skipped"])})
+            if error:
+                status.update({"failed": today, "error": error[:300]})
+            else:
+                status["ok"] = today
+            store.set_meta(db, key, json.dumps(status, sort_keys=True))
+            db.commit()
 
     try:
+        if "names" in only or "nvd" in only or "winget" in only:
+            _apply_renames(db, root, log)
         for kind, reader in (("deb", sources.deb_packages), ("rpm", sources.rpm_packages), ("apk", sources.apk_packages)):
             if kind in only:
                 step(kind, lambda kind=kind, reader=reader: log(f"  {kind}: {_packages(db, reader(config[kind], cache, log), today)} rows read"))
@@ -589,27 +698,35 @@ def sync(db_path: Path = DEFAULT_DB, cache: Path = DEFAULT_CACHE, only=ALL, nvd_
         if "winget" in only:
             step("winget", lambda: _winget(db, config["winget"], cache, today, log))
         if "nvd" in only:
-            step("nvd", lambda: _nvd(db, config["nvd"], cache, today, log, nvd_file, root))
+            step("nvd", lambda: _nvd(db, config["nvd"], cache, today, log, nvd_file, root, max_new_names))
         if "msrc" in only:  # after nvd: updates are linked to the product names of today
             step("msrc", lambda: _msrc(db, config["msrc"], cache, log))
         if "names" in only:  # only re-apply the reviewed files of registry/products/
             log("[decisions]")
             _apply_components(db, root, log)
-            _apply_decisions(db, root, log)
+            _apply_decisions(db, root, log, today)
         if "nvd" in only or "winget" in only or "names" in only:
-            log("[product names]")
-            _store_branches(db, root, log)
-            _link_names(db, log)
-            _component_names(db, root)
-            _store_synonyms(db, root, log)
-            _branch_names(db)
-        log("[labels]")
-        _labels(db, log)
-        store.set_meta(db, "last_sync", today)
+            def names() -> None:
+                _store_branches(db, root, log)
+                _link_names(db, log, today)
+                _component_names(db, root)
+                _store_synonyms(db, root, log)
+                _branch_names(db)
+            step("product names", names, source=False)
+        step("labels", lambda: _labels(db, log), source=False)
+        lost = guard.shrink(before, store.append_only_counts(db))
+        if lost:
+            raise guard.GuardError("rows lost during the run: " + "; ".join(lost))
+        if any(kind in only for kind in ALL):  # "names" alone reads no source
+            store.set_meta(db, "last_sync", today)
         store.set_meta(db, "last_failures", ",".join(failed))
+        store.set_meta(db, "last_durations", json.dumps(durations))
         db.commit()
         counts = store.counts(db)
         counts["failed_today"] = failed
+        counts["durations"] = durations
+        counts["sources"] = guard.source_status(db)
+        counts["stale"] = guard.stale(db, today)
         return counts
     finally:
         db.close()
