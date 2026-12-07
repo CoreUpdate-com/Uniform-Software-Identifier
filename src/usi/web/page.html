@@ -564,7 +564,8 @@ const S = (() => {
   // A Package URL, read as the specification of USI does (distro qualifier -> namespace and release).
   function fromPurl(text) {
     let body = text.slice(4).replace(/^\/+/, ""), query = "";
-    body = body.split("#")[0];
+    const hash = body.indexOf("#"), subpath = hash < 0 ? "" : body.slice(hash + 1);
+    if (hash >= 0) body = body.slice(0, hash);
     if (body.includes("?")) { query = body.slice(body.indexOf("?") + 1); body = body.slice(0, body.indexOf("?")); }
     const slash = body.indexOf("/");
     if (slash < 1) throw new Error("PURL without a type or a name");
@@ -574,8 +575,13 @@ const S = (() => {
     if (at > 0) { version = decodeURIComponent(last.slice(at + 1)); path = path.slice(0, path.length - last.length + at); }
     const segments = path.split("/").filter(Boolean).map(decodeURIComponent);
     let name = segments.pop(), ns = segments.join("/") || "-", rel = "-";
-    const q = {}; query.split("&").filter(Boolean).forEach(kv => { const i = kv.indexOf("="); if (i > 0) q[kv.slice(0, i).toLowerCase()] = decodeURIComponent(kv.slice(i + 1)); });
-    if (DISTRO.includes(type)) {
+    // Qualifiers are kept, as the reference implementation does: keys in lower case, empty
+    // values dropped, the subpath as "subpath". Only distro (and epoch for rpm) are read.
+    const q = {}; query.split("&").filter(Boolean).forEach(kv => { const i = kv.indexOf("="); if (i > 0 && i < kv.length - 1) q[kv.slice(0, i).toLowerCase()] = decodeURIComponent(kv.slice(i + 1)); });
+    const sub = subpath.split("/").filter(s => s && s !== "." && s !== "..").map(decodeURIComponent);
+    if (sub.length) q.subpath = sub.join("/");
+    const kind = ((manifest.types || {})[type] || [])[5];
+    if (kind === "distro") {
       const distro = (q.distro || "").toLowerCase(), known = manifest.distro || {};
       let found = null;
       for (const id of Object.keys(known).sort((a, b) => b.length - a.length)) {
@@ -584,6 +590,8 @@ const S = (() => {
       }
       if (!found) for (const [id, d] of Object.entries(known)) if (d.codenames[distro]) { found = [id, d.codenames[distro]]; break; }
       if (!found && /^.+-\d/.test(distro)) found = [distro.slice(0, distro.lastIndexOf("-")), distro.slice(distro.lastIndexOf("-") + 1)];
+      if (!found && distro && distro === ns.toLowerCase()) found = [distro, "-"];  // "distro=arch": a distribution without releases
+      if (found) delete q.distro;
       if (found && !known[found[0]]) {  // "redhat-8": the Package URL vendor of a known distribution
         const same = Object.entries(known).filter(([, d]) => d.purl_type === type && d.purl_namespace === found[0]);
         if (same.length === 1) found[0] = same[0][0];
@@ -601,10 +609,15 @@ const S = (() => {
         found = [same.length === 1 ? same[0][0] : vendor, "*"];
       }
       [ns, rel] = found;
-      if (type === "rpm" && version && q.epoch && q.epoch !== "0") version = q.epoch + ":" + version;
+      if (type === "rpm") { if (version && q.epoch && q.epoch !== "0") version = q.epoch + ":" + version; delete q.epoch; }
     }
-    return normalize(type, ns, rel, name, version);
+    return Object.assign(normalize(type, ns, rel, name, version), { query: qualifiers(Object.entries(q)) });
   }
+  // Qualifiers in canonical form: sorted by key, values encoded as the reference implementation writes them.
+  const QVALUE_SAFE = /[A-Za-z0-9\-._~+@\/:]/;
+  const encodeQ = v => [...v].map(c => QVALUE_SAFE.test(c) ? c : [...new TextEncoder().encode(c)].map(b => "%" + b.toString(16).toUpperCase().padStart(2, "0")).join("")).join("");
+  const qualifiers = pairs => { const sorted = pairs.filter(([, v]) => v !== "").sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0); return sorted.length ? "?" + sorted.map(([k, v]) => k + "=" + encodeQ(v)).join("&") : ""; };
+  const readQuery = text => text.split("&").filter(Boolean).map(kv => { const i = kv.indexOf("="); return [kv.slice(0, i < 0 ? kv.length : i), i < 0 ? "" : decodeURIComponent(kv.slice(i + 1))]; });
 
   // A CPE 2.2 URI or a CPE 2.3 name, completed to the 13 fields of the formatted string.
   function cpeFormatted(text) {
@@ -634,8 +647,8 @@ const S = (() => {
     let ed = swEdition !== "*" && swEdition !== "-" ? swEdition : edition;
     const branch = ns === "-" && branches.find(b => b[1] === slug && b[2].toLowerCase() === (ed || "").toLowerCase());
     if (branch) { slug = branch[0]; ed = "*"; }
-    const q = [["lang", language], ["edition", ed], ["tsw", targetSw], ["arch", targetHw]].filter(([, v]) => v && v !== "*" && v !== "-").map(([k, v]) => k + "=" + v);
-    return [`usi:-:${ns}:-:${slug}` + (version ? ":" + version : "") + (q.length ? "?" + q.join("&") : ""), pair ? "cpe_pair" : "cpe_unknown"];
+    const q = [["lang", language], ["edition", ed], ["tsw", targetSw], ["arch", targetHw]].filter(([, v]) => v && v !== "*" && v !== "-");
+    return [`usi:-:${ns}:-:${slug}` + (version ? ":" + version : "") + qualifiers(q), pair ? "cpe_pair" : "cpe_unknown"];
   }
 
   async function direct(text) {
@@ -645,21 +658,23 @@ const S = (() => {
       return [item("usi:patch:microsoft:-:" + number, "", "update", doc ? "" : "kb_unknown", { title: number, detail: doc ? doc.pr.join(", ") : "" })];
     }
     try {
-      let usi, how, kind;
+      let usi, how, kind, decoded = null;
       if (low.startsWith("usi:")) {
         const head = text.split("?")[0], p = head.split(":");
         if (p.length < 5) throw new Error("an identifier has at least five fields: usi:type:namespace:release:name");
-        const n = normalize(p[1].toLowerCase(), p[2], p[3], p[4], p.slice(5).join(":"));
-        usi = n.base + (n.version ? ":" + n.version : "") + (text.includes("?") ? text.slice(text.indexOf("?")) : ""); how = "usi"; kind = "USI";
+        const n = normalize(p[1].toLowerCase(), p[2], p[3], p[4], decodeURIComponent(p.slice(5).join(":")));
+        const qs = text.includes("?") ? readQuery(text.slice(text.indexOf("?") + 1)).map(([k, v]) => [k.toLowerCase(), v]) : [];
+        if (qs.some(([, v]) => v === "")) throw new Error("a qualifier has a value: key=value");
+        usi = n.base + (n.version ? ":" + encodeVersion(n.version) : "") + qualifiers(qs); how = "usi"; kind = "USI"; decoded = n.version;
         const q = usi.split(":");
         if (q[1] === "-" && q[2] === "-" && renamed[q[4]]) { q[4] = renamed[q[4]]; usi = q.join(":"); how = "renamed"; }
       } else if (low.startsWith("pkg:")) {
-        const n = fromPurl(text); usi = n.base + (n.version ? ":" + n.version : ""); how = "purl"; kind = "Package URL";
+        const n = fromPurl(text); usi = n.base + (n.version ? ":" + n.version : "") + n.query; how = "purl"; kind = "Package URL";
       } else if (low.startsWith("cpe:")) {
         [usi, how] = await fromCpe(text); kind = "CPE";
       } else return null;
       const cut = usi.indexOf("?"), head = cut < 0 ? usi : usi.slice(0, cut), p = head.split(":");
-      return [item(p.slice(0, 5).join(":") + (cut < 0 ? "" : usi.slice(cut)), p.slice(5).join(":"), kind, how)];
+      return [item(p.slice(0, 5).join(":") + (cut < 0 ? "" : usi.slice(cut)), decoded !== null ? decoded : p.slice(5).join(":"), kind, how)];
     } catch (e) { return error(text, e.message); }
   }
 

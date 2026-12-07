@@ -1,0 +1,574 @@
+{
+ "description": "Answers the search page (src/usi/web/page.html, static backend) and the Python reference (usi.index.suggest) must both give. Each case: 'input' typed in the search box -> first answer {base, version, how}, or {error: true}; 'build' [base, version, namespace, release] -> {usi} or {error: true}. The dictionary behind them is built by tests/unit/test_page_vectors.py.",
+ "cases": [
+  {
+   "input": "pkg:deb/debian/curl@7.88.1-10+deb12u15?distro=debian-12",
+   "expect": {
+    "base": "usi:deb:debian:12:curl",
+    "version": "7.88.1-10+deb12u15",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:rpm/redhat/bind@9.16.23-1.el9?distro=redhat-9.4",
+   "expect": {
+    "base": "usi:rpm:rhel:9:bind",
+    "version": "9.16.23-1.el9",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:deb/ubuntu/curl@8.5.0-2ubuntu10.6?distro=ubuntu-24.04.3",
+   "expect": {
+    "base": "usi:deb:ubuntu:24.04:curl",
+    "version": "8.5.0-2ubuntu10.6",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:deb/ubuntu/curl@8.5.0-2ubuntu10.6?distro=noble",
+   "expect": {
+    "base": "usi:deb:ubuntu:24.04:curl",
+    "version": "8.5.0-2ubuntu10.6",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:deb/ubuntu/curl@8.5.0-2ubuntu10.6",
+   "expect": {
+    "base": "usi:deb:ubuntu:*:curl",
+    "version": "8.5.0-2ubuntu10.6",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:rpm/fedora/curl@8.6.0-1.fc40?distro=fedora-40",
+   "expect": {
+    "base": "usi:rpm:fedora:40:curl",
+    "version": "8.6.0-1.fc40",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:rpm/redhat/openssl@3.0.7-27.el9?epoch=1&distro=rhel-9",
+   "expect": {
+    "base": "usi:rpm:rhel:9:openssl",
+    "version": "1:3.0.7-27.el9",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:rpm/redhat/openssl@3.0.7-27.el9?epoch=0&distro=rhel-9",
+   "expect": {
+    "base": "usi:rpm:rhel:9:openssl",
+    "version": "3.0.7-27.el9",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:pypi/Django_Rest@1.0",
+   "expect": {
+    "base": "usi:pypi:-:-:django-rest",
+    "version": "1.0",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:npm/%40angular/core@17.0.0",
+   "expect": {
+    "base": "usi:npm:@angular:-:core",
+    "version": "17.0.0",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:golang/github.com/spf13/cobra@v1.8.0",
+   "expect": {
+    "base": "usi:golang:github.com/spf13:-:cobra",
+    "version": "v1.8.0",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:gem/rails@8.1.4",
+   "expect": {
+    "base": "usi:gem:-:-:rails",
+    "version": "8.1.4",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:alpm/arch/pacman@6.0.1-1?arch=x86_64",
+   "expect": {
+    "base": "usi:alpm:arch:*:pacman?arch=x86_64",
+    "version": "6.0.1-1",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:maven/org.apache.logging.log4j/log4j-core@2.14.1",
+   "expect": {
+    "base": "usi:maven:org.apache.logging.log4j:-:log4j-core",
+    "version": "2.14.1",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:apk/alpine/musl@1.2.4-r2?distro=alpine-3.19.1",
+   "expect": {
+    "base": "usi:apk:alpine:3.19:musl",
+    "version": "1.2.4-r2",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:deb/debian/curl@7.88.1?arch=amd64&distro=debian-12",
+   "expect": {
+    "base": "usi:deb:debian:12:curl?arch=amd64",
+    "version": "7.88.1",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:npm/lodash@4.17.21?repository_url=https://example.org",
+   "expect": {
+    "base": "usi:npm:-:-:lodash?repository_url=https://example.org",
+    "version": "4.17.21",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:generic/openssl@3.0.0",
+   "expect": {
+    "base": "usi:generic:-:-:openssl",
+    "version": "3.0.0",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:nuget/Newtonsoft.Json@13.0.1",
+   "expect": {
+    "base": "usi:nuget:-:-:Newtonsoft.Json",
+    "version": "13.0.1",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:deb/debian/curl@7.88.1#sub/path",
+   "expect": {
+    "base": "usi:deb:debian:*:curl?subpath=sub/path",
+    "version": "7.88.1",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "PKG:DEB/Debian/curl@7.88.1?distro=debian-12",
+   "expect": {
+    "base": "usi:deb:debian:12:curl",
+    "version": "7.88.1",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "usi:deb:Ubuntu:24.04:curl:8.5.0",
+   "expect": {
+    "base": "usi:deb:ubuntu:24.04:curl",
+    "version": "8.5.0",
+    "how": "usi"
+   }
+  },
+  {
+   "input": "usi:rpm:rhel:9:openssl:0:3.0.7-1.el9",
+   "expect": {
+    "base": "usi:rpm:rhel:9:openssl",
+    "version": "3.0.7-1.el9",
+    "how": "usi"
+   }
+  },
+  {
+   "input": "usi:-:-:-:old_curl_name:8.5.0",
+   "expect": {
+    "base": "usi:-:-:-:curl",
+    "version": "8.5.0",
+    "how": "renamed"
+   }
+  },
+  {
+   "input": "usi:-:-:-:firefox:140.0?lang=fr&arch=x64",
+   "expect": {
+    "base": "usi:-:-:-:firefox?arch=x64&lang=fr",
+    "version": "140.0",
+    "how": "usi"
+   }
+  },
+  {
+   "input": "usi:pypi:-:-:Django_Rest:1.0",
+   "expect": {
+    "base": "usi:pypi:-:-:django-rest",
+    "version": "1.0",
+    "how": "usi"
+   }
+  },
+  {
+   "input": "usi:-:dell_latitude_7440:-:firmware:1.12.0",
+   "expect": {
+    "base": "usi:-:dell_latitude_7440:-:firmware",
+    "version": "1.12.0",
+    "how": "usi"
+   }
+  },
+  {
+   "input": "usi:-:-:-:fortios:7.4.3?hw=fortinet_fortigate_60f",
+   "expect": {
+    "base": "usi:-:-:-:fortios?hw=fortinet_fortigate_60f",
+    "version": "7.4.3",
+    "how": "usi"
+   }
+  },
+  {
+   "input": "usi:patch:microsoft:-:KB5044284",
+   "expect": {
+    "base": "usi:patch:microsoft:-:KB5044284",
+    "version": "",
+    "how": "usi"
+   }
+  },
+  {
+   "input": "cpe:2.3:a:mozilla:firefox:140.0:*:*:*:*:*:*:*",
+   "expect": {
+    "base": "usi:-:-:-:firefox",
+    "version": "140.0",
+    "how": "cpe_exact"
+   }
+  },
+  {
+   "input": "cpe:/a:haxx:curl:8.18.0",
+   "expect": {
+    "base": "usi:-:-:-:curl",
+    "version": "8.18.0",
+    "how": "cpe_pair"
+   }
+  },
+  {
+   "input": "cpe:2.3:a:unknownvendor:widget:1.0",
+   "expect": {
+    "base": "usi:-:-:-:widget",
+    "version": "1.0",
+    "how": "cpe_unknown"
+   }
+  },
+  {
+   "input": "cpe:2.3:a:mozilla:firefox:115.0:*:*:*:esr:*:*:*",
+   "expect": {
+    "base": "usi:-:-:-:firefox_esr",
+    "version": "115.0",
+    "how": "cpe_pair"
+   }
+  },
+  {
+   "input": "cpe:2.3:o:cisco:ios:15.2:*:*:*:*:*:*:*",
+   "expect": {
+    "base": "usi:-:-:-:ios",
+    "version": "15.2",
+    "how": "cpe_pair"
+   }
+  },
+  {
+   "input": "cpe:2.3:a:cisco:ios:1.0:*:*:*:*:*:*:*",
+   "expect": {
+    "base": "usi:-:-:-:cisco_ios_xe_app",
+    "version": "1.0",
+    "how": "cpe_pair"
+   }
+  },
+  {
+   "input": "cpe:2.3:a:haxx:curl:8.5.0:rc1:*:fr:*:*:x64:*",
+   "expect": {
+    "base": "usi:-:-:-:curl?arch=x64&lang=fr",
+    "version": "8.5.0-rc1",
+    "how": "cpe_pair"
+   }
+  },
+  {
+   "input": "KB5044284",
+   "expect": {
+    "base": "usi:patch:microsoft:-:KB5044284",
+    "version": "",
+    "how": ""
+   }
+  },
+  {
+   "input": "kb 5044284",
+   "expect": {
+    "base": "usi:patch:microsoft:-:KB5044284",
+    "version": "",
+    "how": ""
+   }
+  },
+  {
+   "input": "usi:deb",
+   "expect": {
+    "error": true
+   }
+  },
+  {
+   "input": "pkg:deb",
+   "expect": {
+    "error": true
+   }
+  },
+  {
+   "input": "pkg:deb/ubuntu/curl@8.5.0?distro=ubuntu",
+   "expect": {
+    "base": "usi:deb:ubuntu:*:curl",
+    "version": "8.5.0",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:deb/debian/curl@1:7.88.1?epoch=2&distro=debian-12",
+   "expect": {
+    "base": "usi:deb:debian:12:curl?epoch=2",
+    "version": "1:7.88.1",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:deb/debian/curl@7.88.1?Arch=AMD64&distro=debian-12",
+   "expect": {
+    "base": "usi:deb:debian:12:curl?arch=AMD64",
+    "version": "7.88.1",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:deb/debian/curl@7.88.1?arch=&distro=debian-12",
+   "expect": {
+    "base": "usi:deb:debian:12:curl",
+    "version": "7.88.1",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:pypi/requests@2.0%20beta",
+   "expect": {
+    "base": "usi:pypi:-:-:requests",
+    "version": "2.0 beta",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:npm/foo@1.0.0?vcs_url=git%2Bhttps://x.org/a%20b",
+   "expect": {
+    "base": "usi:npm:-:-:foo?vcs_url=git+https://x.org/a%20b",
+    "version": "1.0.0",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:alpm/arch/pacman@6.0.1-1?distro=arch",
+   "expect": {
+    "base": "usi:alpm:arch:-:pacman",
+    "version": "6.0.1-1",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:rpm/centos/bash@4.4.20-4.el8?distro=centos-8.5.2111",
+   "expect": {
+    "base": "usi:rpm:centos:8:bash",
+    "version": "4.4.20-4.el8",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:rpm/opensuse/curl@8.0?distro=opensuse-tumbleweed",
+   "expect": {
+    "base": "usi:rpm:opensuse:*:curl?distro=opensuse-tumbleweed",
+    "version": "8.0",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:deb/debian/curl@7.88.1#./a/../b",
+   "expect": {
+    "base": "usi:deb:debian:*:curl?subpath=a/b",
+    "version": "7.88.1",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "pkg:apk/alpine/musl@1.2.4-r2?distro=edge",
+   "expect": {
+    "base": "usi:apk:alpine:*:musl?distro=edge",
+    "version": "1.2.4-r2",
+    "how": "purl"
+   }
+  },
+  {
+   "input": "usi:-:-:-:firefox:1.0%20beta",
+   "expect": {
+    "base": "usi:-:-:-:firefox",
+    "version": "1.0 beta",
+    "how": "usi"
+   }
+  },
+  {
+   "input": "usi:-:-:-:firefox:140.0?LANG=fr",
+   "expect": {
+    "base": "usi:-:-:-:firefox?lang=fr",
+    "version": "140.0",
+    "how": "usi"
+   }
+  },
+  {
+   "input": "usi:-:-:-:firefox:140.0?lang=fr%2Dca&arch=x64",
+   "expect": {
+    "base": "usi:-:-:-:firefox?arch=x64&lang=fr-ca",
+    "version": "140.0",
+    "how": "usi"
+   }
+  },
+  {
+   "input": "usi:-:-:-:firefox:140.0?lang=",
+   "expect": {
+    "error": true
+   }
+  },
+  {
+   "input": "usi:deb:ubuntu:24.04:curl:8.5.0-2ubuntu10.6?arch=amd64",
+   "expect": {
+    "base": "usi:deb:ubuntu:24.04:curl?arch=amd64",
+    "version": "8.5.0-2ubuntu10.6",
+    "how": "usi"
+   }
+  },
+  {
+   "input": "cpe:2.3:a:mozilla:firefox:140.0:*:*:*:*:windows:*:*",
+   "expect": {
+    "base": "usi:-:-:-:firefox?tsw=windows",
+    "version": "140.0",
+    "how": "cpe_pair"
+   }
+  },
+  {
+   "input": "cpe:2.3:h:dell:latitude_7440:-:*:*:*:*:*:*:*",
+   "expect": {
+    "base": "usi:-:-:-:dell_latitude_7440",
+    "version": "",
+    "how": "cpe_unknown"
+   }
+  },
+  {
+   "input": "cpe:/a:haxx:curl:8.5.0::~~~windows~~",
+   "expect": {
+    "base": "usi:-:-:-:curl?edition=~~~windows~~",
+    "version": "8.5.0",
+    "how": "cpe_pair"
+   }
+  },
+  {
+   "input": "usi:",
+   "expect": {
+    "error": true
+   }
+  },
+  {
+   "input": "pkg:",
+   "expect": {
+    "error": true
+   }
+  },
+  {
+   "input": "cpe:2.3:a",
+   "expect": {
+    "error": true
+   }
+  },
+  {
+   "build": [
+    "usi:pypi:-:-:requests",
+    "2.31.0"
+   ],
+   "expect": {
+    "usi": "usi:pypi:-:-:requests:2.31.0"
+   }
+  },
+  {
+   "build": [
+    "usi:-:-:-:firefox",
+    "1.0 beta"
+   ],
+   "expect": {
+    "usi": "usi:-:-:-:firefox:1.0%20beta"
+   }
+  },
+  {
+   "build": [
+    "usi:-:-:-:firefox",
+    "-"
+   ],
+   "expect": {
+    "error": true
+   }
+  },
+  {
+   "build": [
+    "usi:deb:*:*:curl",
+    "8.5.0-2ubuntu10.6",
+    "ubuntu",
+    "24.04"
+   ],
+   "expect": {
+    "usi": "usi:deb:ubuntu:24.04:curl:8.5.0-2ubuntu10.6"
+   }
+  },
+  {
+   "build": [
+    "usi:rpm:*:*:openssl",
+    "0:3.0.7-1.el9",
+    "rhel",
+    "9"
+   ],
+   "expect": {
+    "usi": "usi:rpm:rhel:9:openssl:3.0.7-1.el9"
+   }
+  },
+  {
+   "build": [
+    "usi:-:-:-:firefox?arch=x64",
+    "140.0"
+   ],
+   "expect": {
+    "usi": "usi:-:-:-:firefox:140.0?arch=x64"
+   }
+  },
+  {
+   "build": [
+    "usi:pypi:-:-:Django",
+    "4.2"
+   ],
+   "expect": {
+    "usi": "usi:pypi:-:-:django:4.2"
+   }
+  },
+  {
+   "build": [
+    "usi:-:-:-:firefox",
+    "1.0#2"
+   ],
+   "expect": {
+    "usi": "usi:-:-:-:firefox:1.0%232"
+   }
+  },
+  {
+   "build": [
+    "usi:-:-:-:firefox",
+    "é"
+   ],
+   "expect": {
+    "usi": "usi:-:-:-:firefox:%C3%A9"
+   }
+  }
+ ]
+}

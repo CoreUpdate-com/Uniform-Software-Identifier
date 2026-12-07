@@ -328,6 +328,8 @@ def versions(db: sqlite3.Connection, base: str, live: bool = True) -> dict:
 def build(base: str, version: str = "", namespace: str = "", release: str = "") -> str:
     """Assemble the final identifier. Raises UsiError when it is not valid."""
     usi = parse_pattern(base)
+    if version.strip() == "-":  # as the search page says: "-" is not a version
+        raise UsiError("a version is never '-': leave it empty for the product itself")
     fields = {"version": version.strip() or None}
     if namespace:
         fields["namespace"] = namespace
