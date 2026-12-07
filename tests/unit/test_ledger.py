@@ -272,11 +272,11 @@ def test_the_firmware_of_a_model_takes_the_model_form_and_its_plain_name_is_reti
     assert dict(db.execute("SELECT name, usi FROM cpe WHERE vendor = 'abb'")) == {
         "cpe:2.3:o:abb:fw_firmware:1.0:*:*:*:*:*:*:*": "usi:-:abb_fw:-:firmware:1.0"}
     db.close()
-    # The retired name is never given again, and the move happens once.
+    # The move happens once; a firmware written as an application is a firmware too.
     day2 = feed + [_cpe("zz", "fw_firmware", "3.0")]
     counts = build.sync(db_path, tmp_path / "cache", only=("nvd",), nvd_file=_feed(tmp_path / "d2.tar.gz", day2), log=lambda *_: None)
     db = store.connect(db_path)
-    assert ledger.load(db, "cpe")["a:zz:fw_firmware"] == (None, "zz_fw_firmware")
+    assert ledger.load(db, "cpe")["a:zz:fw_firmware"] == ("zz_fw", "firmware")
     assert json.loads(dict(db.execute("SELECT key, value FROM meta"))["names_today"])["nvd"]["changed"] == 0
     assert counts["failed_today"] == []
     # The ledger file keeps the retired names: a restored dictionary does not give them again.
@@ -303,4 +303,36 @@ def test_a_device_takes_the_model_form_and_gives_up_its_plain_name(tmp_path):
     assert names["a:veeam:one"] == (None, "veeam_one.2")
     assert ledger.retired(db) == {"veeam_one"} and ledger.redirects(db) == {}
     assert db.execute("SELECT usi FROM cpe WHERE part = 'h'").fetchone()[0] == "usi:-:veeam_one:-:hardware"
+    db.close()
+    # The retired name is never given again by the rules.
+    build.sync(db_path, tmp_path / "cache", only=("nvd",), nvd_file=_feed(tmp_path / "d2.tar.gz", feed + [_cpe("zz", "veeam_one", "1.0")]),
+               log=lambda *_: None)
+    db = store.connect(db_path)
+    assert ledger.load(db, "cpe")["a:zz:veeam_one"] == (None, "zz_veeam_one")
+    db.close()
+
+
+def test_the_names_review_applies_with_redirects(tmp_path):
+    """registry/products/review.yaml: a plugin gives its name back, a product spelled twice is merged,
+    a version written in the product field becomes the version."""
+    db_path = tmp_path / "usi.sqlite"
+    db = store.connect(db_path)
+    ledger.write(db, "cpe", {"a:jenkins:google_calendar": (None, "google_calendar"), "a:google:calendar": (None, "google_calendar.2"),
+                             "a:docker:desktop": (None, "docker_desktop.2"), "a:docker:docker_desktop": (None, "docker_desktop")}, {}, "2026-12-01")
+    db.commit()
+    db.close()
+    feed = [_cpe("jenkins", "google_calendar", "1.0"), _cpe("google", "calendar", "2.0"), _cpe("docker", "desktop", "4.30.0"),
+            _cpe("docker", "docker_desktop", "4.1.0"), _cpe("siteminder_federation", "12.0", "-"), _cpe("ca", "siteminder_federation", "12.52"),
+            _cpe("cisco", "rv082_dual_wan_vpn_router_firmware", "4.0")]
+    build.sync(db_path, tmp_path / "cache", only=("nvd",), nvd_file=_feed(tmp_path / "d1.tar.gz", feed), log=lambda *_: None)
+    db = store.connect(db_path)
+    names = ledger.load(db, "cpe")
+    assert names["a:jenkins:google_calendar"] == (None, "jenkins_google_calendar")
+    assert names["a:google:calendar"] == (None, "google_calendar")
+    assert names["a:docker:desktop"] == names["a:docker:docker_desktop"] == (None, "docker_desktop")
+    # Old names lead to the new ones; a name another product took is not a redirect.
+    assert ledger.redirects(db) == {"google_calendar.2": "google_calendar", "docker_desktop.2": "docker_desktop"}
+    usi = dict(db.execute("SELECT vendor || ':' || product, usi FROM cpe"))
+    assert usi["siteminder_federation:12.0"] == "usi:-:-:-:siteminder_federation:12.0"
+    assert usi["cisco:rv082_dual_wan_vpn_router_firmware"] == "usi:-:cisco_rv082_dual_wan_vpn_router:-:firmware:4.0"
     db.close()

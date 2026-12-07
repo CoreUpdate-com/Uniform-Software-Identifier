@@ -12,7 +12,7 @@ Rules, in order:
    ``hardware`` under it (``usi:-:dell_latitude_7440:-:hardware``), whatever
    is decided for a product of the same vendor and name.
 2. A reviewed decision in ``registry/products/overrides.yaml`` wins.
-3. An operating system ``<model>_firmware`` is the firmware of that model,
+3. An operating system or application ``<model>_firmware`` is the firmware of that model,
    named ``firmware`` under the model.
 4. Pairs sharing a product string are the same product when NVD deprecated one
    into the other, when the vendor is just the product's own name

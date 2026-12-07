@@ -660,9 +660,9 @@ const S = (() => {
     let slug = pair ? pair[0] : slugify(product), ns = pair && pair[1] ? pair[1] : "-";
     // Unknown "h:<vendor>:<model>": the device, named "hardware" under its model.
     if (!pair && part === "h") { ns = slugify(vendor + "_" + product); slug = "hardware"; }
-    // Unknown "o:<vendor>:<model>_firmware": the firmware of that model, as the dictionary names it.
+    // Unknown "o:" or "a:<vendor>:<model>_firmware": the firmware of that model, as the dictionary names it.
     const model = product.endsWith("_firmware") ? product.slice(0, -"_firmware".length) : "";
-    if (!pair && part === "o" && model && slugify(model) !== "unnamed") { ns = slugify(vendor + "_" + model); slug = "firmware"; }
+    if (!pair && (part === "o" || part === "a") && model && slugify(model) !== "unnamed") { ns = slugify(vendor + "_" + model); slug = "firmware"; }
     let version = ver === "*" ? "*" : ver === "-" ? "" : (update !== "*" && update !== "-" ? ver + "-" + update : ver);
     let ed = swEdition !== "*" && swEdition !== "-" ? swEdition : edition;
     const branch = ns === "-" && branches.find(b => b[1] === slug && b[2].toLowerCase() === (ed || "").toLowerCase());

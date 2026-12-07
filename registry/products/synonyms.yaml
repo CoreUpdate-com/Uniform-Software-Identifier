@@ -72,7 +72,7 @@ synonyms:
     also: [IIS]
   - product: internet_explorer
     also: [IE]
-  - product: microsoft_sql_server
+  - product: sql_server
     also: [SQL Server, MSSQL]
   - product: visual_studio_code
     also: [VS Code]

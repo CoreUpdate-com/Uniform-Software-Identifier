@@ -11,8 +11,8 @@ Rules:
   that are not deprecated, otherwise ``<vendor>_<product>``;
 - hardware is a model, ``<vendor>_<product>``, and the device itself is the
   component ``hardware`` under it: ``usi:-:<vendor>_<model>:-:hardware``;
-- an operating system ``<model>_firmware`` is the firmware of that model, whether
-  or not NVD lists the hardware: ``usi:-:<vendor>_<model>:-:firmware:<version>``;
+- an operating system or application ``<model>_firmware`` is the firmware of that
+  model, whether or not NVD lists the hardware: ``usi:-:<vendor>_<model>:-:firmware:<version>``;
 - the CPE ``update`` is appended to the version; version ``-`` gives an
   identifier without version, version ``*`` a pattern;
 - language, sw_edition, target_sw and target_hw become qualifiers;
@@ -64,8 +64,9 @@ def hardware_model(part: str, vendor: str, product: str) -> str | None:
 
 
 def firmware_model(part: str, vendor: str, product: str) -> str | None:
-    """The hardware model slug when the pair is the firmware of a model ("o:dell:latitude_7440_firmware")."""
-    if part == "o" and product.endswith("_firmware") and slugify(product[: -len("_firmware")]) != "unnamed":
+    """The hardware model slug when the pair is the firmware of a model ("o:dell:latitude_7440_firmware").
+    NVD writes some firmware as applications ("a:cisco:rv082_dual_wan_vpn_router_firmware"): the same product."""
+    if part in ("a", "o") and product.endswith("_firmware") and slugify(product[: -len("_firmware")]) != "unnamed":
         return slugify(f"{vendor}_{product[: -len('_firmware')]}")
     return None
 
@@ -77,7 +78,10 @@ def _rule(rule) -> dict | None:
 class Converter:
     """Holds what the whole dictionary says about pairs, then converts names one by one."""
 
-    def __init__(self, names: dict | None = None, branches: dict | None = None, components: dict | None = None) -> None:
+    def __init__(self, names: dict | None = None, branches: dict | None = None, components: dict | None = None,
+                 shifted: set[tuple[str, str]] | None = None) -> None:
+        # {(vendor, product)} where NVD wrote the version in the product field ("siteminder_federation:12.0").
+        self.shifted = shifted or set()
         # {vendor: {"products": {cpe product: rule}, "in_version": {token: rule}}}: reviewed rules for
         # vendors whose technical components NVD writes under marketing products, or inside the
         # version field ("sap_basis_757"). A rule is a product name, or {product, variant}.
@@ -161,6 +165,8 @@ class Converter:
         found = self.component(fields)
         if found:
             namespace, (slug, version, variant) = None, found
+        if (fields["vendor"], fields["product"]) in self.shifted and version in ("*", "-"):
+            version = fields["product"]
         if version == "*":
             version = ANY
         elif version == "-":

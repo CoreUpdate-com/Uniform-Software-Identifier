@@ -14,7 +14,7 @@ that name wins over today's computation:
 - a reviewed decision (registry/products/) may move a key; NVD may deprecate a
   pair into another product. Both are recorded, and a name nothing leads to any
   more becomes a redirect to the name that replaced it;
-- the firmware of a model (``o:<vendor>:<model>_firmware``) takes the form
+- the firmware of a model (``o:`` or ``a:<vendor>:<model>_firmware``) takes the form
   ``usi:-:<vendor>_<model>:-:firmware`` and a device (``h:<vendor>:<model>``)
   the form ``usi:-:<vendor>_<model>:-:hardware``, even when an earlier day gave
   it a plain name (before December 2026 the firmware rule needed the hardware in

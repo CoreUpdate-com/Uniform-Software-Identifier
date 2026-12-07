@@ -211,7 +211,8 @@ def _nvd(db: sqlite3.Connection, config: dict, cache: Path, today: str, log, loc
             pair.versions.add(fields["version"])
     overrides = yaml.safe_load((registry_root / "products" / "overrides.yaml").read_text(encoding="utf-8"))
     merges = {key: entry["product"] for entry in _synonyms(registry_root) for key in entry.get("cpe") or ()}
-    decided = dict(overrides.get("cpe") or {})
+    decided = _decided(registry_root, overrides)
+    shifted = _review(registry_root).get("version_in_product") or {}
     decided.update({key: entry["product"] for entry in _branches(registry_root) for key in entry.get("cpe") or ()})
     names = naming.assign(pairs, edges, decided, {naming.compact(w) for w in overrides.get("generic") or ()}, merges)
     routed = {(entry["of"], edition.lower()): entry["product"] for entry in _branches(registry_root) for edition in entry.get("editions") or ()}
@@ -234,7 +235,7 @@ def _nvd(db: sqlite3.Connection, config: dict, cache: Path, today: str, log, loc
     store.set_meta(db, "nvd_names", str(count))
     _record_names(db, today, "nvd", {"pairs": len(report["new"]), "created": len(report["created"]),
                                      "changed": len(report["changed"]), "redirects": made})
-    converter = Converter(names, routed, components)
+    converter = Converter(names, routed, components, {tuple(key.split(":", 1)) for key in shifted})
     log(f"  nvd: {count} names, {len(pairs)} vendor/product pairs, {len({(n, s) for n, s, _ in names.values()})} products")
     log(f"  names: {len(report['new'])} new pairs, {len(report['created'])} new product names, "
         f"{len(report['changed'])} moved by a decision or by NVD, {made} redirects")
@@ -298,11 +299,30 @@ def _nvd(db: sqlite3.Connection, config: dict, cache: Path, today: str, log, loc
     log(f"  nvd: {len(products)} products with at least one current name")
 
 
+def _review(registry_root: Path) -> dict:
+    """registry/products/review.yaml: the names review (decisions in the form of overrides.yaml, and pairs whose
+    product field holds a version)."""
+    path = registry_root / "products" / "review.yaml"
+    return (yaml.safe_load(path.read_text(encoding="utf-8")) or {}) if path.exists() else {}
+
+
+def _decided(registry_root: Path, overrides: dict) -> dict[str, str]:
+    """Every reviewed "vendor:product" -> product name: overrides, the names review, branches. A key is decided once."""
+    decided = dict(overrides.get("cpe") or {})
+    review = _review(registry_root)
+    for key, name in list((review.get("cpe") or {}).items()) + list((review.get("version_in_product") or {}).items()):
+        if key in decided:
+            raise ValueError(f"{key} is decided twice in registry/products/")
+        decided[key] = name
+    return decided
+
+
 def reviewed_names(registry_root: Path | None = None) -> set[str]:
     """Product names a person decided in a registry file: they are stable. Every other name is provisional."""
     root = (registry_root or ROOT / "registry") / "products"
     load = lambda name: (yaml.safe_load((root / name).read_text(encoding="utf-8")) or {}) if (root / name).exists() else {}  # noqa: E731
     names = set((load("overrides.yaml").get("cpe") or {}).values())
+    names |= {name for section in ("cpe", "version_in_product") for name in (load("review.yaml").get(section) or {}).values()}
     names |= {entry["product"] for entry in load("synonyms.yaml").get("synonyms") or ()}
     names |= {name for entry in load("branches.yaml").get("branches") or () for name in (entry["product"], entry.get("of")) if name}
     names |= {rule["product"] for rule in load("families.yaml").get("families") or ()}
