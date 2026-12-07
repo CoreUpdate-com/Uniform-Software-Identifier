@@ -116,8 +116,10 @@ locally with `python tools/build_binary.py` (requires `pyinstaller`).
 `usi serve` opens a page where you type a product or package name the way you
 would say it ("firefox", "adobe reader", "openssl"). It proposes identifiers,
 lists the versions the dictionary knows for the one you pick, and builds the
-final identifier, also from a version typed by hand. Versions of PyPI, npm and
-Go packages are read from their registry on demand.
+final identifier, also from a version typed by hand. For PyPI, npm and Go the
+dictionary keeps module names only: their versions are read from the registry
+on demand (pypi.org, registry.npmjs.org, proxy.golang.org). That lookup sends
+the module name to the registry, from your browser or from `usi`.
 
 The same page works with no server at all: `usi export` writes it with the
 dictionary as static files (`out/site`), ready for GitHub Pages or any file host.

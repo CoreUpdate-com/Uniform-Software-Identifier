@@ -56,10 +56,13 @@ def stabilise(computed: dict[tuple, tuple], known: dict[str, tuple], retired: se
     computed: {(part, vendor, product): (namespace, slug, basis)} from naming.assign.
     known: the ledger, {"part:vendor:product": (namespace, slug)}.
     Returns (final names in the same form, report) where report lists
-    "new" {key: (namespace, slug)} and "changed" {key: (old, new, basis)}.
+    "new" {key: (namespace, slug)} (new pairs, also those joining a known product),
+    "created" {(namespace, slug)} (product names given for the first time) and
+    "changed" {key: (old, new, basis)}.
     """
     final: dict[tuple, tuple] = {}
     new: dict[str, tuple] = {}
+    created: set[tuple] = set()  # names given for the first time today (pairs joining a known product excluded)
     changed: dict[str, tuple] = {}
     fresh: list[tuple] = []
     for pair, (namespace, slug, basis) in computed.items():
@@ -75,6 +78,7 @@ def stabilise(computed: dict[tuple, tuple], known: dict[str, tuple], retired: se
         else:
             final[pair] = (held[0], held[1], "name kept from an earlier day")
     held_names = {slug for namespace, slug in known.values() if namespace is None} | retired
+    known_names = set(known.values())
     # New pairs, grouped as today's rules group them.
     groups: dict[tuple, list[tuple]] = defaultdict(list)
     for pair in fresh:
@@ -101,10 +105,12 @@ def stabilise(computed: dict[tuple, tuple], known: dict[str, tuple], retired: se
             name, why = (None, candidate), basis + f"; the name {slug} is already held"
         if name[0] is None:
             held_names.add(name[1])
+        if not joined and name not in known_names:
+            created.add(name)
         for pair in group:
             final[pair] = (name[0], name[1], why)
             new[cpe_key(*pair)] = name
-    return final, {"new": new, "changed": changed}
+    return final, {"new": new, "changed": changed, "created": created}
 
 
 def write(db: sqlite3.Connection, kind: str, new: dict[str, tuple], changed: dict[str, tuple], today: str, log=print) -> int:

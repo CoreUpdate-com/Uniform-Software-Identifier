@@ -89,9 +89,11 @@ def _registries(db, name, version, only, out) -> None:
             key = (type_, ns, pkg)
             found[key] = found.get(key, False) or ver == version
     # Registries whose names only are indexed.
+    go_module, _, go_last = name.rpartition("/")
     for type_, ns, pkg in db.execute(
-        "SELECT type, namespace, name FROM pkgname WHERE (type = 'pypi' AND namespace = '' AND name = ?) OR (type = 'npm' AND namespace = ? AND name = ?)",
-        (_PEP503_RE.sub("-", name).lower(), scope if scoped else "", rest if scoped else name),
+        "SELECT type, namespace, name FROM pkgname WHERE (type = 'pypi' AND namespace = '' AND name = ?) OR (type = 'npm' AND namespace = ? AND name = ?) "
+        "OR (type = 'golang' AND namespace = ? AND name = ?)",
+        (_PEP503_RE.sub("-", name).lower(), scope if scoped else "", rest if scoped else name, go_module if not scoped else None, go_last),
     ):
         found.setdefault((type_, ns, pkg), False)
     for (type_, ns, pkg), listed in sorted(found.items()):
@@ -103,7 +105,7 @@ def _registries(db, name, version, only, out) -> None:
         elif listed:
             out.append({"usi": _text(type_, ns or None, None, pkg, version), "basis": "index", "evidence": f"this version is listed by {where}"})
         else:
-            note = "versions are not indexed" if type_ in ("pypi", "npm") else "this version is not listed"
+            note = "versions are not indexed" if type_ in ("pypi", "npm", "golang") else "this version is not listed"
             out.append({"usi": _text(type_, ns or None, None, pkg, version), "basis": "name", "evidence": f"registered on {where}; {note}"})
 
 

@@ -33,6 +33,7 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  actions: write  # re-enable this workflow on each run (GitHub disables schedules after 60 days without activity)
 
 concurrency:
   group: dictionary
@@ -103,8 +104,17 @@ jobs:
               print(); print('| step | seconds |'); print('|---|---|'); [print(f'| {k} | {v} |') for k, v in json.loads(m.get('last_durations') or '{}').items()]"
             echo; echo '```'; df -h . | tail -1; du -sh out/usi.sqlite out/cache out/site 2>/dev/null || true; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Keep the schedule enabled
+        if: always()
+        run: gh workflow enable daily.yml || echo "::warning::could not re-enable the workflow"
       - name: Sources not read for 3 days
         run: usi check --db out/usi.sqlite --days 3
+      - name: Free disk space
+        run: |
+          # After publishing: a full disk would stop tomorrow's run before it publishes anything.
+          free=$(df --output=avail -B1 . | tail -1)
+          echo "free disk: $free bytes"
+          if [ "$free" -lt 4000000000 ]; then echo "::error::less than 4 GB free on the runner after the run"; exit 1; fi
       - name: Site deployed
         run: test "${{ steps.size.outputs.ok }}" = "true"
     environment:

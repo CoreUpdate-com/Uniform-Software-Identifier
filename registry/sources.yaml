@@ -118,7 +118,9 @@ npm:
   url: "https://replicate.npmjs.com/_all_docs"
 golang:
   url: "https://index.golang.org/index"
-  pages_per_run: 500
+  # Module names only (versions are asked from proxy.golang.org). The index server answers a
+  # page of 2,000 entries in 2 to 5 s: reading stops after this many seconds and resumes the next day.
+  seconds_per_run: 7200
 
 # Microsoft's security update feed: for each update (KB), the products it applies
 # to, the build it brings them to, and the update it replaces.

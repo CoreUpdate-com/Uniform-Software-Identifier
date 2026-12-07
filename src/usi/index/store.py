@@ -149,7 +149,16 @@ def _migrate(db: sqlite3.Connection) -> None:
 
 
 def append_only_counts(db: sqlite3.Connection) -> dict[str, int]:
-    return {table: db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] for table in APPEND_ONLY}
+    """Rows of the tables that only grow (a table an older dictionary does not have yet counts 0)."""
+    present = {name for (name,) in db.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+    return {table: db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] if table in present else 0 for table in APPEND_ONLY}
+
+
+def open_read_only(path: Path) -> sqlite3.Connection:
+    """Open a dictionary without changing it: no table created, no migration (usi verify, export)."""
+    if not Path(path).is_file():
+        raise MissingDictionary(f"no dictionary at {path}")
+    return sqlite3.connect(f"file:{Path(path).resolve().as_posix()}?mode=ro", uri=True)
 
 
 def set_meta(db: sqlite3.Connection, key: str, value: str) -> None:

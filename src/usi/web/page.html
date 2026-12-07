@@ -727,7 +727,12 @@ const S = (() => {
     try {
       if (f.type === "pypi") return Object.keys((await (await fetch(`https://pypi.org/pypi/${encodeURIComponent(f.name)}/json`)).json()).releases || {});
       if (f.type === "npm") return Object.keys((await (await fetch(`https://registry.npmjs.org/${encodeURIComponent(full).replace(/^%40/, "@")}`, { headers: { Accept: "application/vnd.npm.install-v1+json" } })).json()).versions || {});
-      if (f.type === "golang") return (await (await fetch(`https://proxy.golang.org/${full.replace(/[A-Z]/g, c => "!" + c.toLowerCase())}/@v/list`)).text()).split(/\s+/).filter(Boolean);
+      if (f.type === "golang") {
+        const base = `https://proxy.golang.org/${full.replace(/[A-Z]/g, c => "!" + c.toLowerCase())}/@`;
+        const listed = (await (await fetch(base + "v/list")).text()).split(/\s+/).filter(Boolean);
+        // A module with pseudo-versions only: the list omits them, @latest gives the last one.
+        return listed.length ? listed : [(await (await fetch(base + "latest")).json()).Version];
+      }
     } catch (e) { return null; }
     return null;
   }

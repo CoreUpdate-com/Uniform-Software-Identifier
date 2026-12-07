@@ -203,7 +203,7 @@ def main(argv: list[str] | None = None) -> int:
             from .index import guard, store
 
             previous = json.loads(args.stats.read_text(encoding="utf-8")) if args.stats and args.stats.is_file() else None
-            problems = guard.verify(store.connect(args.db, create=False), previous)
+            problems = guard.verify(store.open_read_only(args.db), previous)
             for problem in problems:
                 print(f"error: {problem}", file=sys.stderr)
             print("dictionary sound" if not problems else f"{len(problems)} problem(s)")

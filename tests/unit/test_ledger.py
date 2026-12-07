@@ -17,7 +17,7 @@ def test_a_known_pair_keeps_its_name_when_the_rules_change_their_mind():
     known = {"a:acme:tool": (None, "acme_tool")}
     final, report = ledger.stabilise({("a", "acme", "tool"): (None, "tool", "holds most of the names")}, known, set())
     assert final[("a", "acme", "tool")][:2] == (None, "acme_tool")
-    assert report == {"new": {}, "changed": {}}
+    assert report == {"new": {}, "changed": {}, "created": set()}
 
 
 def test_a_new_pair_joins_the_known_pairs_the_rules_group_it_with():
@@ -26,6 +26,7 @@ def test_a_new_pair_joins_the_known_pairs_the_rules_group_it_with():
     final, report = ledger.stabilise(computed, known, set())
     assert final[("a", "acme_project", "tool")][:2] == (None, "acme_tool")
     assert report["new"] == {"a:acme_project:tool": (None, "acme_tool")}
+    assert report["created"] == set()  # joining a known product creates no name
 
 
 def test_a_new_product_never_takes_a_held_or_retired_name():
@@ -94,7 +95,7 @@ def test_identifiers_do_not_change_from_one_day_to_the_next(tmp_path):
     assert usis["cpe:2.3:a:acme:zorbatool:1.0:*:*:*:*:*:*:*"] == "usi:-:-:-:acme_zorbatool:1.0"
     assert usis["cpe:2.3:a:acme:zorbatool:2.4:*:*:*:*:*:*:*"] == "usi:-:-:-:acme_zorbatool:2.4"
     assert usis["cpe:2.3:a:third:zorbagadget:1.0:*:*:*:*:*:*:*"] == "usi:-:-:-:zorbagadget:1.0"
-    assert json.loads(dict(db.execute("SELECT key, value FROM meta"))["names_today"])["new"] == 1
+    assert json.loads(dict(db.execute("SELECT key, value FROM meta"))["names_today"])["nvd"] == {"pairs": 1, "created": 1, "changed": 0, "redirects": 0}
     db.close()
 
 
@@ -183,3 +184,47 @@ def test_verify_finds_a_dictionary_older_than_the_published_one(tmp_path, capsys
 def test_commands_that_read_the_dictionary_do_not_create_an_empty_one(tmp_path, capsys):
     assert main(["stats", "--db", str(tmp_path / "none.sqlite")]) == 2
     assert not (tmp_path / "none.sqlite").exists()
+
+
+def test_go_versions_become_module_names_once(tmp_path):
+    db_path = tmp_path / "usi.sqlite"
+    db = store.connect(db_path)
+    db.executemany("INSERT INTO package VALUES ('golang', 'github.com/acme', '', 'tool', ?, NULL, NULL, NULL, NULL, ?, ?)",
+                   [("v1.0.0", "2026-12-01", "2026-12-01"), ("v1.1.0", "2026-12-02", "2026-12-03")])
+    db.execute("INSERT INTO package VALUES ('cargo', '', '', 'serde', '1.0.0', NULL, NULL, NULL, NULL, '2026-12-01', '2026-12-01')")
+    db.commit()
+    db.close()
+    counts = build.sync(db_path, tmp_path / "cache", only=(), log=lambda *_: None)
+    assert counts["failed_today"] == [] and counts["package"] == 1
+    db = sqlite3.connect(db_path)
+    assert db.execute("SELECT type, namespace, name, first_seen, last_seen FROM pkgname").fetchall() == [
+        ("golang", "github.com/acme", "tool", "2026-12-01", "2026-12-03")]
+    db.close()
+
+
+def test_go_index_gives_names_and_saves_its_cursor(tmp_path, monkeypatch):
+    from usi.index import registries
+
+    entries = [(f"github.com/acme/tool{n % 3}", f"v1.{n}.0", f"2026-12-0{1 + n // 10}T00:00:00Z") for n in range(30)]
+    monkeypatch.setattr(registries, "go_index", lambda config, since, pages, log: iter(entries))
+    monkeypatch.setitem(build.__dict__, "_go_names_only", lambda db, log: None)
+    db_path = tmp_path / "usi.sqlite"
+    build.sync(db_path, tmp_path / "cache", only=("golang",), log=lambda *_: None)
+    db = sqlite3.connect(db_path)
+    assert db.execute("SELECT count(*) FROM pkgname WHERE type = 'golang'").fetchone() == (3,)
+    assert db.execute("SELECT count(*) FROM package").fetchone() == (0,)
+    assert db.execute("SELECT value FROM meta WHERE key = 'go_since'").fetchone() == ("2026-12-03T00:00:00Z",)
+    db.close()
+
+
+def test_verify_does_not_change_the_dictionary(tmp_path):
+    import hashlib
+
+    db_path = tmp_path / "old.sqlite"
+    raw = sqlite3.connect(db_path)
+    raw.execute("CREATE TABLE package (type TEXT)")  # a dictionary of the first layout: no ledger tables, no meta
+    raw.commit()
+    raw.close()
+    before = hashlib.sha256(db_path.read_bytes()).hexdigest()
+    assert main(["verify", "--db", str(db_path)]) == 0
+    assert hashlib.sha256(db_path.read_bytes()).hexdigest() == before

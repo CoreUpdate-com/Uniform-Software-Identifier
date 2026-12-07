@@ -54,6 +54,10 @@ def verify(db: sqlite3.Connection, previous_stats: dict | None = None) -> list[s
     if result != [("ok",)]:
         problems.append("damaged file: " + "; ".join(r[0] for r in result[:5]))
         return problems
+    row = db.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone() if db.execute(
+        "SELECT 1 FROM sqlite_master WHERE name = 'meta'").fetchone() else None
+    if row and int(row[0]) > store.SCHEMA_VERSION:
+        problems.append(f"layout {row[0]}, newer than this version of usi reads ({store.SCHEMA_VERSION})")
     if previous_stats:
         now = store.append_only_counts(db)
         for table, count in now.items():

@@ -106,8 +106,16 @@ def go_index(config: dict, since: str, pages: int, log=print):
     for _ in range(pages):
         url = f"{config['url']}?since={urllib.parse.quote(since)}&limit=2000"
         request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-        with urllib.request.urlopen(request, timeout=120) as response:
-            lines = response.read().decode("utf-8").splitlines()
+        for attempt in range(3):
+            try:
+                with urllib.request.urlopen(request, timeout=120) as response:
+                    lines = response.read().decode("utf-8").splitlines()
+                break
+            except (urllib.error.URLError, OSError) as exc:
+                if attempt == 2:
+                    raise
+                log(f"  {type(exc).__name__} on {url}, attempt {attempt + 1}")
+                time.sleep(10 * (attempt + 1))
         for line in lines:
             entry = json.loads(line)
             yield entry["Path"], entry["Version"], entry["Timestamp"]

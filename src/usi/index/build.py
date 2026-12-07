@@ -71,20 +71,56 @@ def _names(db: sqlite3.Connection, type_: str, names, today: str) -> int:
 
 
 def _golang(db: sqlite3.Connection, config: dict, today: str, log) -> None:
-    """Read the next pages of the Go module index and remember where to resume."""
+    """Read the next pages of the Go module index: module names only, like PyPI and npm.
+
+    The index lists every version ever published (tens of millions); versions are
+    asked from proxy.golang.org when a module is looked up. The cursor is saved
+    with each batch, so a run that stops halfway resumes where it was. Reading
+    stops after ``seconds_per_run``: the index server, not the writing, sets the pace.
+    """
     row = db.execute("SELECT value FROM meta WHERE key = 'go_since'").fetchone()
-    cursor = [row[0] if row else GO_START]
+    cursor = row[0] if row else GO_START
+    deadline = time.monotonic() + float(config.get("seconds_per_run", 7200))
+    names: set[tuple[str, str]] = set()
+    entries = 0
 
-    def rows():
-        for path, version, timestamp in registries.go_index(config, cursor[0], int(config.get("pages_per_run", 500)), log):
-            cursor[0] = timestamp
-            namespace, _, name = path.rpartition("/")
-            yield ("golang", namespace, "", name, version, None, None, None, None)
+    def flush() -> None:
+        db.executemany(
+            f"INSERT INTO pkgname (type, namespace, name, first_seen, last_seen) VALUES ('golang', ?, ?, '{today}', '{today}') "
+            "ON CONFLICT (type, namespace, name) DO UPDATE SET last_seen = excluded.last_seen",
+            sorted(names),
+        )
+        store.set_meta(db, "go_since", cursor)
+        db.commit()
+        names.clear()
 
-    total = _packages(db, rows(), today)
-    store.set_meta(db, "go_since", cursor[0])
+    for path, _version, timestamp in registries.go_index(config, cursor, int(config.get("pages_per_run", 100000)), log):
+        namespace, _, name = path.rpartition("/")
+        names.add((namespace, name))
+        cursor = timestamp
+        entries += 1
+        if entries % 20000 == 0:
+            flush()
+            if time.monotonic() > deadline:
+                break
+    flush()
+    log(f"  golang: {entries} index entries read, index followed up to {cursor}")
+
+
+def _go_names_only(db: sqlite3.Connection, log) -> None:
+    """One-time move (dictionaries built before 2026-12-08): Go versions stored as packages
+    become module names. Runs before the rows are counted, so the guards see the new layout."""
+    if not db.execute("SELECT 1 FROM package WHERE type = 'golang' LIMIT 1").fetchone():
+        return
+    moved = db.execute(
+        "INSERT INTO pkgname (type, namespace, name, first_seen, last_seen) "
+        "SELECT 'golang', namespace, name, min(first_seen), max(last_seen) FROM package WHERE type = 'golang' GROUP BY namespace, name "
+        "ON CONFLICT (type, namespace, name) DO UPDATE SET first_seen = min(first_seen, excluded.first_seen), last_seen = max(last_seen, excluded.last_seen)"
+    ).rowcount
+    removed = db.execute("DELETE FROM package WHERE type = 'golang'").rowcount
     db.commit()
-    log(f"  golang: {total} versions read, index followed up to {cursor[0]}")
+    db.execute("VACUUM")  # the file, and the compressed release, shrink only after this
+    log(f"  golang: {removed} stored versions replaced by {moved} module names (versions are asked from the Go proxy)")
 
 
 _ARCH = {"x64": "x64", "arm64": "arm64", "32-bit": "x86", "itanium": "ia64"}
@@ -136,6 +172,17 @@ def _follow_redirects(db: sqlite3.Connection, kind: str) -> None:
 
 
 NVD_SHRINK = 0.9
+NAMES_HISTORY_DAYS = 30
+
+
+def _record_names(db: sqlite3.Connection, today: str, source: str, counts: dict) -> None:
+    """Names given today, per source, kept for 30 days (meta "names_history"): the baseline of the brake."""
+    row = db.execute("SELECT value FROM meta WHERE key = 'names_history'").fetchone()
+    history = json.loads(row[0]) if row else {}
+    history.setdefault(today, {})[source] = counts
+    keep = sorted(history)[-NAMES_HISTORY_DAYS:]
+    store.set_meta(db, "names_history", json.dumps({day: history[day] for day in keep}, sort_keys=True))
+    store.set_meta(db, "names_today", json.dumps(history[today], sort_keys=True))
 
 
 def _nvd(db: sqlite3.Connection, config: dict, cache: Path, today: str, log, local: Path | None, registry_root: Path,
@@ -180,14 +227,16 @@ def _nvd(db: sqlite3.Connection, config: dict, cache: Path, today: str, log, loc
     if count < NVD_SHRINK * previous:
         raise sources.SourceMissing(f"NVD feed of {count} names, against {previous} at the last reading: not read today")
     names, report = ledger.stabilise(names, ledger.load(db, "cpe"), set(ledger.redirects(db)))
-    guard.check_new_names(len(report["new"]), len(pairs), max_new_names, log)
+    guard.check_new_names(len(report["created"]), len(pairs), max_new_names, log)
     made = ledger.write(db, "cpe", report["new"], report["changed"], today, log)
     _follow_redirects(db, "winget")
     store.set_meta(db, "nvd_names", str(count))
-    store.set_meta(db, "names_today", json.dumps({"new": len(report["new"]), "changed": len(report["changed"]), "redirects": made}))
+    _record_names(db, today, "nvd", {"pairs": len(report["new"]), "created": len(report["created"]),
+                                     "changed": len(report["changed"]), "redirects": made})
     converter = Converter(names, routed, components)
     log(f"  nvd: {count} names, {len(pairs)} vendor/product pairs, {len({(n, s) for n, s, _ in names.values()})} products")
-    log(f"  names: {len(report['new'])} new pairs, {len(report['changed'])} moved by a decision or by NVD, {made} redirects")
+    log(f"  names: {len(report['new'])} new pairs, {len(report['created'])} new product names, "
+        f"{len(report['changed'])} moved by a decision or by NVD, {made} redirects")
 
     products: dict[tuple[str, str], list] = {}
     titles: dict[str, set[str]] = {}
@@ -521,7 +570,11 @@ def _link_names(db: sqlite3.Connection, log, today: str = "") -> None:
         links.append((package_id, slug, basis))
         names.setdefault(k_name, set()).add(slug)
     db.executemany("INSERT OR IGNORE INTO product (slug, namespace, class, label, vendor, cpe_product, names) VALUES (?, ?, ?, ?, ?, ?, ?)", list(created.values()))
+    existing = {slug for (slug,) in db.execute("SELECT DISTINCT slug FROM name_ledger WHERE namespace = ''")}
     made = ledger.write(db, "winget", new_entries, changes, today or datetime.date.today().isoformat(), log)
+    _record_names(db, today or datetime.date.today().isoformat(), "winget",
+                  {"pairs": len(new_entries), "created": len({s for _, s in new_entries.values() if s not in existing}),
+                   "changed": len(changes), "redirects": made})
     log(f"  winget: {len(new_entries)} new packages in the names ledger, {len(changes)} moved by a decision, {made} redirects")
     db.execute("DELETE FROM product_alias WHERE kind IN ('winget', 'name')")
     db.executemany("INSERT OR IGNORE INTO product_alias (kind, key, slug, namespace, basis) VALUES ('winget', ?, ?, '', ?)", links)
@@ -646,6 +699,7 @@ def sync(db_path: Path = DEFAULT_DB, cache: Path = DEFAULT_CACHE, only=ALL, nvd_
     root = registry_root or ROOT / "registry"
     failed: list[str] = []
     durations: dict[str, float] = {}
+    _go_names_only(db, log)  # before counting: the guards compare the new layout with itself
     before = store.append_only_counts(db)
 
     def step(name: str, work, source: bool = True) -> None:

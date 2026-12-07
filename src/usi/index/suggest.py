@@ -126,8 +126,9 @@ def _packages(db: sqlite3.Connection, query: str, out: dict) -> None:
         base = f"usi:{type_}:{ns or '-'}:-:{pkg}"
         out[base] = _item(base, "module", type_, f"{ns + '/' if ns else ''}{pkg}", f"{REGISTRY[type_]}, {versions} version(s)", (1, 1, 0, -versions, 0))
     for type_, ns, pkg in db.execute(
-        "SELECT type, namespace, name FROM pkgname WHERE (type = 'pypi' AND namespace = '' AND name = ?) OR (type = 'npm' AND namespace = ? AND name = ?)",
-        (_PEP503_RE.sub("-", lower), scope if scoped else "", rest if scoped else name),
+        "SELECT type, namespace, name FROM pkgname WHERE (type = 'pypi' AND namespace = '' AND name = ?) OR (type = 'npm' AND namespace = ? AND name = ?) "
+        "OR (type = 'golang' AND namespace = ? AND name = ?)",
+        (_PEP503_RE.sub("-", lower), scope if scoped else "", rest if scoped else name, module if module and not scoped else None, last),
     ):
         base = f"usi:{type_}:{ns or '-'}:-:{pkg}"
         out[base] = _item(base, "module", type_, f"{ns + '/' if ns else ''}{pkg}", f"{REGISTRY[type_]}; versions are read from the registry on demand", (1, 2, 0, 0, 0))
@@ -267,6 +268,9 @@ def _live(db: sqlite3.Connection, type_: str, namespace: str, name: str) -> list
             escaped = re.sub(r"[A-Z]", lambda m: "!" + m.group(0).lower(), path)
             request = urllib.request.Request(f"https://proxy.golang.org/{quoted(escaped)}/@v/list", headers={"User-Agent": USER_AGENT})
             versions = urllib.request.urlopen(request, timeout=20).read().decode("utf-8").split()
+            if not versions:  # a module with pseudo-versions only: /@v/list omits them, @latest gives the last one
+                request = urllib.request.Request(f"https://proxy.golang.org/{quoted(escaped)}/@latest", headers={"User-Agent": USER_AGENT})
+                versions = [json.load(urllib.request.urlopen(request, timeout=20))["Version"]]
         else:
             return None
     except (urllib.error.URLError, OSError, ValueError):
