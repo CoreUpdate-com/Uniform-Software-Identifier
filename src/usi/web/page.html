@@ -46,6 +46,7 @@
   .tries button:hover, .btn:hover { border-color:var(--accent); }
   .btn.primary { border-color:var(--accent); color:var(--accent); font-weight:500; }
   .demo { margin-top:12px; padding:8px 12px; background:var(--wash); border-radius:6px; font-size:14px; }
+  .demo.stale { border-left:4px solid var(--f-rel); }
   .cols { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:18px; margin-top:18px; align-items:start; }
   @media (max-width:800px) { .cols { grid-template-columns:minmax(0,1fr); } }
   .panel { background:var(--panel); border:1px solid var(--line); border-radius:8px; min-width:0; }
@@ -131,6 +132,7 @@
     <input id="q" type="search" autocomplete="off" spellcheck="false">
     <div class="tries"><b data-t="try"></b><span id="tries"></span></div>
     <div class="demo" id="demo" hidden data-t="demo"></div>
+    <div class="demo stale" id="stale" role="status" hidden></div>
     <div class="cols">
       <div class="panel"><h3 data-t="results"></h3><ul id="results"></ul></div>
       <div class="panel"><h3 data-t="identifier"></h3><div id="side"></div></div>
@@ -287,7 +289,10 @@ const T = {
     relPackages:"More precise: the packages built from this version", relPackagedIn:"Packaged in", relPackagedHint:"distribution releases. Pick a version to list the packages built from it.",
     relBuilds:"Brings the system to build", relSupersedes:"Replaces the update", relPatches:"Build brought by the update", update:"update",
     kb_unknown:"A Microsoft update. The dictionary does not know which build it brings.",
-    updated:"Dictionary updated on", foot:"USI, Uniform Software Identifier. Apache-2.0.", by:"A project by"
+    updated:"Dictionary updated on",
+    staleAll:"The dictionary has not been updated for {n} days (last update on {d}): recent versions may be missing.",
+    staleSrc:"Some sources have not been read for more than 3 days; what they gave before is kept, recent versions may be missing:",
+    never:"never", foot:"USI, Uniform Software Identifier. Apache-2.0.", by:"A project by"
   },
   fr: {
     navSearch:"Recherche", navFormat:"Format", navNames:"Noms", navSources:"Sources",
@@ -388,7 +393,10 @@ const T = {
     relPackages:"Plus précis : les paquets construits à partir de cette version", relPackagedIn:"Empaqueté dans", relPackagedHint:"versions de distribution. Choisissez une version pour lister les paquets construits à partir d'elle.",
     relBuilds:"Amène le système au build", relSupersedes:"Remplace la mise à jour", relPatches:"Build apporté par la mise à jour", update:"mise à jour",
     kb_unknown:"Une mise à jour Microsoft. Le dictionnaire ne sait pas quel build elle apporte.",
-    updated:"Dictionnaire mis à jour le", foot:"USI, Uniform Software Identifier. Apache-2.0.", by:"Un projet"
+    updated:"Dictionnaire mis à jour le",
+    staleAll:"Le dictionnaire n’a pas été mis à jour depuis {n} jours (dernière mise à jour le {d}) : des versions récentes peuvent manquer.",
+    staleSrc:"Certaines sources n’ont pas été lues depuis plus de 3 jours ; ce qu’elles avaient donné est conservé, des versions récentes peuvent manquer :",
+    never:"jamais", foot:"USI, Uniform Software Identifier. Apache-2.0.", by:"Un projet"
   }
 };
 const EXAMPLES = [["exProduct","usi:-:-:-:curl:8.18.0"],["exUbuntu","usi:deb:ubuntu:24.04:openssl:3.0.13-0ubuntu3.17"],
@@ -1089,8 +1097,25 @@ async function show(item) {
   $("side").replaceChildren(answer, ...(names.childNodes.length ? [names] : []), pick, list, linkBox, cpeBox);
   drawVersions(); refresh();
 }
+// Freshness: the update runs every day; after 3 days without it (or without a source), say so above the results.
+const STALE_DAYS = 3;
+const daysSince = (day, today) => Math.floor((Date.parse(today) - Date.parse(day)) / 864e5);
+function staleness(s, today) {
+  const days = s.last_sync ? daysSince(s.last_sync.slice(0, 10), today) : null;
+  const sources = Object.entries(s.sources || {}).filter(([, st]) => !st.ok || daysSince(st.ok, today) > STALE_DAYS)
+    .map(([name, st]) => [name, st.ok || ""]).sort();
+  return { days: days !== null && days > STALE_DAYS ? days : 0, last: s.last_sync || "", sources };
+}
+function warnStale(s) {
+  const box = $("stale"), f = staleness(s, new Date().toISOString().slice(0, 10));
+  const lines = [];
+  if (f.days) lines.push(t.staleAll.replace("{n}", f.days).replace("{d}", f.last.slice(0, 10)));
+  else if (f.sources.length) lines.push(t.staleSrc + " " + f.sources.map(([name, ok]) => name + " (" + (ok || t.never) + ")").join(", ") + ".");
+  box.textContent = lines.join(" ");
+  box.hidden = !lines.length;
+}
 function stats() {
-  const say = s => { $("stats").textContent = t.updated + " " + (s.last_sync || "?") + ". " + s.summary + "."; };
+  const say = s => { $("stats").textContent = t.updated + " " + (s.last_sync || "?") + ". " + s.summary + "."; warnStale(s); };
   if (mode === "static") say(S.stats());
   else if (mode === "live") api("api/stats", {}).then(say, () => {});
   else $("stats").textContent = "";

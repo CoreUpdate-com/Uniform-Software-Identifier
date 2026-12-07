@@ -178,6 +178,12 @@ days fails the run, after publishing. `tools/dictionary_release.sh` keeps the
 release complete at every moment: a run that starts with no usable base stops,
 unless it is started by hand with `bootstrap=true`.
 
+The search page warns when the dictionary, or one of its sources, has not been
+updated for more than 3 days. GitHub turns off a schedule after 60 days without
+activity in the repository: each run re-enables its workflow and, when the last
+commit is 25 days old, commits `STATUS.md` (`tools/keep_active.sh`). Pull before
+pushing from a clone.
+
 ## Data policy
 
 This repository holds human decisions and public facts only. It never contains

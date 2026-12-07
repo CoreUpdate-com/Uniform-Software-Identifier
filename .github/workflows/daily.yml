@@ -28,6 +28,10 @@ on:
         description: "Start from an empty dictionary if the release holds no usable one (keeps the names ledger if present)"
         type: boolean
         default: false
+      status_commit:
+        description: "Commit STATUS.md now, whatever the date of the last commit (tests the keep-active commit)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -107,6 +111,11 @@ jobs:
       - name: Keep the schedule enabled
         if: always()
         run: gh workflow enable daily.yml || echo "::warning::could not re-enable the workflow"
+      - name: Keep the repository active
+        if: always()
+        # Second guard against the 60-day rule: a commit of STATUS.md when the last commit
+        # is 25 days old. Whoever pushes from a clone afterwards needs a "git pull" first.
+        run: bash tools/keep_active.sh 25 ${{ inputs.status_commit && '--force' || '' }} || echo "::warning::could not commit STATUS.md"
       - name: Sources not read for 3 days
         run: usi check --db out/usi.sqlite --days 3
       - name: Free disk space

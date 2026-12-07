@@ -13,7 +13,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from ..ident import UsiError
-from ..index import suggest
+from ..index import guard, suggest
 
 PAGE = Path(__file__).with_name("page.html")
 MAX_QUERY = 200
@@ -74,7 +74,8 @@ def make_handler(db_path: Path):
                     meta = dict(db.execute("SELECT key, value FROM meta"))
                     counts = [db.execute(f"SELECT count(*) FROM {table}").fetchone()[0] for table in ("product", "package", "pkgname", "cpe")]
                     summary = "{:,} products, {:,} package versions, {:,} module names, {:,} CPE names".format(*counts)
-                    self.json({"last_sync": meta.get("last_sync"), "summary": summary})
+                    sources = {name: {k: v for k, v in status.items() if k in ("ok", "failed")} for name, status in guard.source_status(db).items()}
+                    self.json({"last_sync": meta.get("last_sync"), "summary": summary, "sources": sources})
                 else:
                     self.json({"error": "not found"}, 404)
             except UsiError as exc:
