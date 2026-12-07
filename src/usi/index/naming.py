@@ -9,8 +9,8 @@ pairs are the same product and which product gets the plain name.
 Rules, in order:
 
 1. A reviewed decision in ``registry/products/overrides.yaml`` wins.
-2. Hardware always carries its vendor; ``<model>_firmware`` next to a hardware
-   model is the firmware of that model.
+2. Hardware always carries its vendor; an operating system ``<model>_firmware``
+   is the firmware of that model, named ``firmware`` under the model.
 3. Pairs sharing a product string are the same product when NVD deprecated one
    into the other, when the vendor is just the product's own name
    (``curl_project``, ``notepad-plus-plus``), or when the smaller one lists the
@@ -26,7 +26,7 @@ from __future__ import annotations
 import re
 from collections import Counter, defaultdict
 
-from .cpe_names import slugify
+from .cpe_names import FIRMWARE_RULE, firmware_model, slugify
 
 DOMINANT = 0.8
 _COMPACT_RE = re.compile(r"[^a-z0-9]")
@@ -77,7 +77,6 @@ def assign(pairs: dict[tuple[str, str, str], Pair], edges: set[tuple[tuple, tupl
     out: dict[tuple, tuple] = {}
     merges = merges or {}
     merged: dict[tuple, str] = {}
-    hardware = {(vendor, product) for part, vendor, product in pairs if part == "h"}
     by_product: dict[str, list[tuple]] = defaultdict(list)
     for key in pairs:
         part, vendor, product = key
@@ -87,8 +86,8 @@ def assign(pairs: dict[tuple[str, str, str], Pair], edges: set[tuple[tuple, tupl
             merged[key] = merges[f"{vendor}:{product}"]
         elif part == "h":
             out[key] = (None, slugify(f"{vendor}_{product}"), "hardware carries its vendor")
-        elif part == "o" and product.endswith("_firmware") and (vendor, product[: -len("_firmware")]) in hardware:
-            out[key] = (slugify(f"{vendor}_{product[: -len('_firmware')]}"), "firmware", "firmware of a hardware model")
+        elif firmware_model(part, vendor, product):
+            out[key] = (firmware_model(part, vendor, product), "firmware", FIRMWARE_RULE)
         else:
             by_product[product].append(key)
 

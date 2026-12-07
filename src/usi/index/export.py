@@ -329,6 +329,13 @@ def export(db: sqlite3.Connection, out: Path, registry=None, page: str | None = 
     for _, slug, other, _, _ in synonyms:
         if slug in described:
             index(other, slug, other)
+    # Products under a hardware model (the firmware of a model): found by the words of their label.
+    for slug, namespace, label, cls, names in products:
+        if namespace:
+            words = sorted(set(_WORD_RE.findall((label + " " + slug.replace("_", " ")).lower())))
+            entry = [slug, " ".join(words), names, cls, 0, label, "", "provisional", namespace]
+            for word in words:
+                search[word[:2]][f"{namespace}:{slug}|"] = entry
     folder = data / "search"
     folder.mkdir()
     for prefix, entries in search.items():

@@ -28,6 +28,10 @@ on:
         description: "Start from an empty dictionary if the release holds no usable one (keeps the names ledger if present)"
         type: boolean
         default: false
+      max_new_names:
+        description: "Only after checking that a large change of NVD names is real: new product names accepted today (default 3000)"
+        type: string
+        default: ""
       status_commit:
         description: "Commit STATUS.md now, whatever the date of the last commit (tests the keep-active commit)"
         type: boolean
@@ -37,6 +41,7 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  issues: write   # open an issue when the names brake stops NVD
   actions: write  # re-enable this workflow on each run (GitHub disables schedules after 60 days without activity)
 
 concurrency:
@@ -74,7 +79,13 @@ jobs:
       - name: Synchronise
         # A source that fails today is skipped and recorded (meta "source:<name>");
         # the dictionary keeps what earlier runs read from it.
-        run: usi sync --db out/usi.sqlite --cache out/cache
+        # More than 3000 new product names in a day (a lost names ledger, NVD renaming its vendors)
+        # skips NVD for the day like a failed source; only a person raises the limit, by hand.
+        env:
+          MAX_NEW_NAMES: ${{ inputs.max_new_names }}
+        run: |
+          if [ -n "$MAX_NEW_NAMES" ] && ! [[ "$MAX_NEW_NAMES" =~ ^[0-9]+$ ]]; then echo "::error::max_new_names must be a number"; exit 1; fi
+          usi sync --db out/usi.sqlite --cache out/cache ${MAX_NEW_NAMES:+--max-new-names "$MAX_NEW_NAMES"}
       - name: Export the static site and the release files
         run: usi export --db out/usi.sqlite --site out/site --release out/release
       - name: Publish the dictionary
@@ -108,6 +119,28 @@ jobs:
               print(); print('| step | seconds |'); print('|---|---|'); [print(f'| {k} | {v} |') for k, v in json.loads(m.get('last_durations') or '{}').items()]"
             echo; echo '```'; df -h . | tail -1; du -sh out/usi.sqlite out/cache out/site 2>/dev/null || true; echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+      - name: Open an issue when the names brake stops NVD
+        if: always()
+        run: |
+          python3 - > brake.txt <<'EOF'
+          import json, sqlite3
+          try:
+              row = sqlite3.connect("file:out/usi.sqlite?mode=ro", uri=True).execute("SELECT value FROM meta WHERE key = 'source:nvd'").fetchone()
+          except sqlite3.Error:
+              row = None
+          status = json.loads(row[0]) if row else {}
+          if status.get("error", "").startswith("NamesBrake") and status.get("failed", "") > status.get("ok", ""):
+              print(status["error"])
+          EOF
+          if [ ! -s brake.txt ]; then exit 0; fi
+          title="Names brake: NVD not read"
+          open=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq length)
+          if [ "$open" != "0" ]; then echo "an issue is already open"; exit 0; fi
+          { echo "The daily run skipped NVD: too many names would change today."; echo; echo '```'; cat brake.txt; echo '```'; echo
+            echo "Run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"; echo
+            echo "Check the change. If it is real, run the daily workflow by hand with a higher max_new_names; otherwise find what broke."
+            echo "The run fails once NVD has not been read for 3 days."; } > body.md
+          gh issue create --title "$title" --body-file body.md || echo "::warning::could not open the issue"
       - name: Keep the schedule enabled
         if: always()
         run: gh workflow enable daily.yml || echo "::warning::could not re-enable the workflow"

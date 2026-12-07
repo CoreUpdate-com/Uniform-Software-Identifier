@@ -15,7 +15,7 @@ import pytest
 
 from usi import registry as registry_module
 from usi.ident import UsiError
-from usi.index import export, ledger, store, suggest
+from usi.index import build, export, ledger, store, suggest
 
 ROOT = Path(__file__).resolve().parents[2]
 VECTORS = json.loads((ROOT / "spec" / "vectors" / "page.json").read_text(encoding="utf-8"))["cases"]
@@ -28,7 +28,10 @@ def dictionary(tmp_path_factory):
     db = store.connect(tmp / "usi.sqlite")
     db.executemany("INSERT INTO product (slug, namespace, class, label, vendor, cpe_product, names) VALUES (?, '', ?, ?, ?, ?, ?)", [
         ("firefox", "a", "mozilla firefox", "mozilla", "firefox", 3), ("firefox_esr", "a", "mozilla firefox esr", "mozilla", "firefox_esr", 1),
-        ("curl", "a", "haxx curl", "haxx", "curl", 1), ("ios", "o", "cisco ios", "cisco", "ios", 1)])
+        ("curl", "a", "haxx curl", "haxx", "curl", 1), ("ios", "o", "cisco ios", "cisco", "ios", 1),
+        ("dell_latitude_7440", "h", "dell latitude 7440", "dell", "latitude_7440", 1)])
+    db.execute("INSERT INTO product (slug, namespace, class, label, vendor, cpe_product, names) "
+               "VALUES ('firmware', 'dell_latitude_7440', 'o', 'dell latitude 7440 firmware', 'dell', 'latitude_7440_firmware', 2)")
     # "a:cisco:ios" and "o:cisco:ios": two products under one vendor:product.
     ledger.write(db, "cpe", {"a:mozilla:firefox": (None, "firefox"), "a:haxx:curl": (None, "curl"), "o:cisco:ios": (None, "ios"),
                              "a:cisco:ios": (None, "cisco_ios_xe_app")}, {}, DAY)
@@ -41,6 +44,7 @@ def dictionary(tmp_path_factory):
     db.execute("INSERT INTO patch VALUES ('microsoft', 'KB5044284', 'Windows 11 Version 24H2 for x64-based Systems', '10.0.26100.2033', "
                "'KB5043080', '2024-Oct', 'firefox', 'x64')")
     db.execute("INSERT INTO branch VALUES ('firefox_esr', 'firefox', 'ESR', 'Extended Support Release')")
+    build._labels(db, lambda *_: None)
     db.commit()
     registry = registry_module.load()
     export.export(db, tmp / "site", registry=registry, page="", log=lambda *_: None)
@@ -55,6 +59,8 @@ def python_answer(db, registry, case):
         except UsiError:
             return {"error": True}
     items = suggest.suggest(db, case["input"], registry=registry)
+    if case.get("top"):  # words: the first answers, in order
+        return {"bases": [item["base"] for item in items[: case["top"]]]}
     first = items[0] if items else {}
     return {"error": True} if first.get("error") else {"base": first.get("base"), "version": first.get("version"), "how": first.get("how")}
 

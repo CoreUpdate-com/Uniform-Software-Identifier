@@ -108,10 +108,28 @@ def test_a_much_smaller_nvd_feed_is_not_read(tmp_path):
     assert "error" in counts["sources"]["nvd"] and counts["cpe"] == 20
 
 
-def test_too_many_new_names_stop_the_nvd_step_when_a_limit_is_given(tmp_path):
-    feed = _feed(tmp_path / "d1.tar.gz", [_cpe(f"vendor{n}", f"tool{n}", "1.0") for n in range(5)])
-    with pytest.raises(guard.GuardError):
-        build.sync(tmp_path / "usi.sqlite", tmp_path / "cache", only=("nvd",), nvd_file=feed, log=lambda *_: None, max_new_names=3)
+def test_too_many_new_names_skip_nvd_like_a_failed_source(tmp_path):
+    db_path = tmp_path / "usi.sqlite"
+    first = [_cpe("acme", "zorbatool", "1.0")]
+    build.sync(db_path, tmp_path / "cache", only=("nvd",), nvd_file=_feed(tmp_path / "d1.tar.gz", first), log=lambda *_: None)
+    more = first + [_cpe(f"vendor{n}", f"tool{n}", "1.0") for n in range(5)]
+    counts = build.sync(db_path, tmp_path / "cache", only=("nvd",), nvd_file=_feed(tmp_path / "d2.tar.gz", more), log=lambda *_: None,
+                        max_new_names=3)
+    # The run goes on; NVD is a failed source for today and yesterday's names stay.
+    assert counts["failed_today"] == ["nvd"] and counts["sources"]["nvd"]["error"].startswith("NamesBrake")
+    assert counts["cpe"] == 1
+    # A person who checked the change lets it through with a higher limit.
+    counts = build.sync(db_path, tmp_path / "cache", only=("nvd",), nvd_file=_feed(tmp_path / "d3.tar.gz", more), log=lambda *_: None,
+                        max_new_names=10)
+    assert counts["failed_today"] == [] and counts["cpe"] == 6
+
+
+def test_the_brake_counts_new_names_and_names_moved_by_nvd():
+    guard.check_new_names(2, 1, 100, limit=3, log=lambda *_: None)
+    with pytest.raises(guard.NamesBrake):
+        guard.check_new_names(2, 2, 100, limit=3, log=lambda *_: None)
+    with pytest.raises(guard.NamesBrake):
+        guard.check_new_names(guard.NEW_NAMES_LIMIT + 1, 0, 10**6)
 
 
 def test_winget_packages_keep_their_name(tmp_path):
@@ -228,3 +246,42 @@ def test_verify_does_not_change_the_dictionary(tmp_path):
     before = hashlib.sha256(db_path.read_bytes()).hexdigest()
     assert main(["verify", "--db", str(db_path)]) == 0
     assert hashlib.sha256(db_path.read_bytes()).hexdigest() == before
+
+
+def _os(vendor, product, version):
+    return (f"cpe:2.3:o:{vendor}:{product}:{version}:*:*:*:*:*:*:*", f"{vendor} {product} {version}")
+
+
+def test_the_firmware_of_a_model_takes_the_model_form_and_its_plain_name_is_retired(tmp_path):
+    """Before the rule needed the hardware in NVD, "o:abb:fw_firmware" got the plain name fw_firmware."""
+    db_path = tmp_path / "usi.sqlite"
+    db = store.connect(db_path)
+    ledger.write(db, "cpe", {"o:abb:fw_firmware": (None, "fw_firmware"), "o:abb:zld_firmware": (None, "zld"),
+                             "o:dell:x_firmware": ("dell_x", "firmware")}, {}, "2026-12-01")
+    db.commit()
+    db.close()
+    feed = [_os("abb", "fw_firmware", "1.0"), _os("dell", "x_firmware", "2.0"), _cpe("other", "tool", "1.0")]
+    build.sync(db_path, tmp_path / "cache", only=("nvd",), nvd_file=_feed(tmp_path / "d1.tar.gz", feed), log=lambda *_: None)
+    db = store.connect(db_path)
+    names = ledger.load(db, "cpe")
+    assert names["o:abb:fw_firmware"] == ("abb_fw", "firmware")
+    assert names["o:dell:x_firmware"] == ("dell_x", "firmware")
+    # Absent from today's feed: kept as it was.
+    assert names["o:abb:zld_firmware"] == (None, "zld")
+    assert ledger.retired(db) == {"fw_firmware"} and ledger.redirects(db) == {}
+    assert dict(db.execute("SELECT name, usi FROM cpe WHERE vendor = 'abb'")) == {
+        "cpe:2.3:o:abb:fw_firmware:1.0:*:*:*:*:*:*:*": "usi:-:abb_fw:-:firmware:1.0"}
+    db.close()
+    # The retired name is never given again, and the move happens once.
+    day2 = feed + [_cpe("zz", "fw_firmware", "3.0")]
+    counts = build.sync(db_path, tmp_path / "cache", only=("nvd",), nvd_file=_feed(tmp_path / "d2.tar.gz", day2), log=lambda *_: None)
+    db = store.connect(db_path)
+    assert ledger.load(db, "cpe")["a:zz:fw_firmware"] == (None, "zz_fw_firmware")
+    assert json.loads(dict(db.execute("SELECT key, value FROM meta"))["names_today"])["nvd"]["changed"] == 0
+    assert counts["failed_today"] == []
+    # The ledger file keeps the retired names: a restored dictionary does not give them again.
+    restored = store.connect(tmp_path / "new.sqlite")
+    ledger.restore(restored, ledger.dump(db, tmp_path / "names.tsv.gz"))
+    assert ledger.retired(restored) == {"fw_firmware"}
+    db.close()
+    restored.close()

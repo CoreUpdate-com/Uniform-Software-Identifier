@@ -45,6 +45,7 @@ def _products(db: sqlite3.Connection, query: str, tokens: list[str], out: dict) 
     exact = [slug for (slug,) in db.execute("SELECT slug FROM product_alias WHERE kind = 'name' AND namespace = '' AND key = ?", (key,))]
     found: dict[str, int] = {slug: 0 for slug in exact}
     via: dict[str, tuple[str, str]] = {}  # product -> (the other name that matched, its kind)
+    modeled: list[tuple[str, str]] = []  # (hardware model, name): the firmware of a model
     for slug, name, kind in db.execute("SELECT slug, name, kind FROM synonym WHERE key = ?", (key,)):
         found[slug] = 0
         via[slug] = (name, kind)
@@ -57,6 +58,8 @@ def _products(db: sqlite3.Connection, query: str, tokens: list[str], out: dict) 
                 "SELECT ref, kind, text FROM label WHERE label MATCH ? AND kind IN ('product', 'synonym') ORDER BY bm25(label) LIMIT 80", (match.strip(),)
             ):
                 if ref.split(":")[2] != "-":
+                    if kind == "product":
+                        modeled.append((ref.split(":")[2], ref.rsplit(":", 1)[1]))
                     continue
                 slug = ref.rsplit(":", 1)[1]
                 if kind == "synonym" and slug not in found:
@@ -64,6 +67,7 @@ def _products(db: sqlite3.Connection, query: str, tokens: list[str], out: dict) 
                     if row:
                         via[slug] = tuple(row)
                 found.setdefault(slug, 1)
+    _modeled(db, query, modeled, out)
     if not found:
         return
     marks = ",".join("?" * len(found))
@@ -87,7 +91,7 @@ def _products(db: sqlite3.Connection, query: str, tokens: list[str], out: dict) 
             notes[slug] = note
     for slug, label, cls, names in rows:
         plain = naming.compact(slug) == key
-        extra = len(set(re.findall(r"[a-z0-9]+", label + " " + slug)) - set(re.findall(r"[a-z0-9]+", query.lower())))
+        extra = len(set(re.findall(r"[a-z0-9]+", (label + " " + slug).lower())) - set(re.findall(r"[a-z0-9]+", query.lower())))
         kind = {"a": "application", "o": "operating system", "h": "hardware"}.get(cls, "product")
         known = f"{names} name(s) in NVD" if names else "not in NVD"
         detail = f"{label} - {known}" + (", in winget" if slug in winget else "")
@@ -104,6 +108,22 @@ def _products(db: sqlite3.Connection, query: str, tokens: list[str], out: dict) 
         item["status"] = "reviewed" if slug in _reviewed() else "provisional"
         if slug in via and not plain:
             item["via"] = {"name": via[slug][0], "kind": via[slug][1]}
+        out[item["base"]] = item
+
+
+def _modeled(db: sqlite3.Connection, query: str, found: list[tuple[str, str]], out: dict) -> None:
+    """Products under a hardware model ("usi:-:dell_latitude_7440:-:firmware"), found by the words of their label."""
+    for namespace, slug in found:
+        row = db.execute("SELECT label, class, names FROM product WHERE namespace = ? AND slug = ?", (namespace, slug)).fetchone()
+        if not row:
+            continue
+        label, cls, names = row
+        extra = len(set(re.findall(r"[a-z0-9]+", (label + " " + slug).lower())) - set(re.findall(r"[a-z0-9]+", query.lower())))
+        kind = {"a": "application", "o": "operating system", "h": "hardware"}.get(cls, "product")
+        detail = f"{label} - " + (f"{names} name(s) in NVD" if names else "not in NVD")
+        item = _item(f"usi:-:{namespace}:-:{slug}", kind, "-", f"{slug} of {namespace}".replace("_", " "), detail,
+                     (2, 1, 0 if names else 1, -min(names, 500), extra))
+        item.update({"aka": [], "branches": [], "note": None, "status": "provisional"})
         out[item["base"]] = item
 
 

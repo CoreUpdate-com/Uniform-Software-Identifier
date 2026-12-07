@@ -651,6 +651,9 @@ const S = (() => {
     const [, , part, vendor, product, ver, update, edition, language, swEdition, targetSw, targetHw] = f;
     const pair = await lookup("pair", part + ":" + vendor + ":" + product) || await lookup("pair", vendor + ":" + product);
     let slug = pair ? pair[0] : slugify(part === "h" ? vendor + "_" + product : product), ns = pair && pair[1] ? pair[1] : "-";
+    // Unknown "o:<vendor>:<model>_firmware": the firmware of that model, as the dictionary names it.
+    const model = product.endsWith("_firmware") ? product.slice(0, -"_firmware".length) : "";
+    if (!pair && part === "o" && model && slugify(model) !== "unnamed") { ns = slugify(vendor + "_" + model); slug = "firmware"; }
     let version = ver === "*" ? "*" : ver === "-" ? "" : (update !== "*" && update !== "-" ? ver + "-" + update : ver);
     let ed = swEdition !== "*" && swEdition !== "-" ? swEdition : edition;
     const branch = ns === "-" && branches.find(b => b[1] === slug && b[2].toLowerCase() === (ed || "").toLowerCase());
@@ -696,6 +699,7 @@ const S = (() => {
       for (const e of (await get("search/" + pivot.slice(0, 2) + ".json")) || []) {
         const tokens = e[1].split(" ");
         if (!w.every((x, i) => i === w.length - 1 ? tokens.some(t => t.startsWith(x)) : tokens.includes(x))) continue;
+        if (e[8]) { modeled(e, w, out); continue; }  // under a hardware model
         known.set(e[0], e);
         if (e[6] && !found.has(e[0])) via.set(e[0], [e[6], (synonyms.find(s => s[1] === e[0] && s[2] === e[6]) || [])[3] || "other name"]);
         if (!found.has(e[0])) found.set(e[0], 1);
@@ -718,6 +722,15 @@ const S = (() => {
     }));
   }
   // Other names and branches of a product, from the two small files read at start.
+  // A product under a hardware model ("usi:-:dell_latitude_7440:-:firmware"), as the Python search gives it.
+  function modeled(e, asked, out) {
+    const [slug, , names, cls, , label, , , ns] = e, seen = new Set(asked);
+    const extra = [...new Set(words(label + " " + slug))].filter(x => !seen.has(x)).length;
+    const it = { base: "usi:-:" + ns + ":-:" + slug, kind: { a: "application", o: "operating system", h: "hardware" }[cls] || "product", type: "-",
+      title: (slug + " of " + ns).replace(/_/g, " "), detail: label + " - " + (names ? names + " name(s) in NVD" : "not in NVD"),
+      _score: [2, 1, names ? 0 : 1, -Math.min(names, 500), extra], aka: [], branches: [], note: null, status: "provisional" };
+    out.set(it.base, it);
+  }
   function describe(it, slug) {
     it.aka = synonyms.filter(s => s[1] === slug).map(s => ({ name: s[2], kind: s[3] }));
     const note = synonyms.find(s => s[1] === slug && s[4]); it.note = note ? note[4] : null;

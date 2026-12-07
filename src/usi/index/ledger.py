@@ -13,7 +13,12 @@ that name wins over today's computation:
 - a key absent from today's feed keeps its entry: it is never retired for that;
 - a reviewed decision (registry/products/) may move a key; NVD may deprecate a
   pair into another product. Both are recorded, and a name nothing leads to any
-  more becomes a redirect to the name that replaced it.
+  more becomes a redirect to the name that replaced it;
+- the firmware of a model (``o:<vendor>:<model>_firmware``) takes the form
+  ``usi:-:<vendor>_<model>:-:firmware`` even when an earlier day gave it a plain
+  name (before December 2026 the rule needed the hardware in NVD). The plain name
+  is retired without a redirect, since a redirect cannot change the form of an
+  identifier, and it is never given again (kind ``retired`` in the ledger).
 
 Keys: ``cpe`` "part:vendor:product", ``winget`` the package identifier.
 """
@@ -25,13 +30,18 @@ import sqlite3
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from .cpe_names import slugify
+from .cpe_names import FIRMWARE_RULE, slugify
 
 FOLLOWS_NVD = "NVD deprecated this name into another product name"
 
 
 def load(db: sqlite3.Connection, kind: str) -> dict[str, tuple[str | None, str]]:
     return {key: (namespace or None, slug) for key, namespace, slug in db.execute("SELECT key, namespace, slug FROM name_ledger WHERE kind = ?", (kind,))}
+
+
+def retired(db: sqlite3.Connection) -> set[str]:
+    """Names given once and taken back without a redirect: never given again."""
+    return {slug for (slug,) in db.execute("SELECT slug FROM name_ledger WHERE kind = 'retired'")}
 
 
 def redirects(db: sqlite3.Connection) -> dict[str, str]:
@@ -72,7 +82,7 @@ def stabilise(computed: dict[tuple, tuple], known: dict[str, tuple], retired: se
             fresh.append(pair)
         elif held == (namespace, slug):
             final[pair] = (namespace, slug, basis)
-        elif basis.startswith("reviewed decision") or basis == FOLLOWS_NVD:
+        elif basis.startswith("reviewed decision") or basis == FOLLOWS_NVD or (basis == FIRMWARE_RULE and held[0] is None):
             final[pair] = (namespace, slug, basis)
             changed[key] = (held, (namespace, slug), basis)
         else:
@@ -125,13 +135,18 @@ def write(db: sqlite3.Connection, kind: str, new: dict[str, tuple], changed: dic
         if old[0] is None and new_[0] is None:
             targets[old[1]].add(new_[1])
             notes[old[1]] = basis
+    # A plain name that became the firmware of a model: no redirect can say that; the name is retired.
+    for old in sorted({old[1] for old, new_, _ in changed.values() if old[0] is None and new_[0] is not None}):
+        if not db.execute("SELECT 1 FROM name_ledger WHERE slug = ? AND namespace = '' AND kind <> 'retired' LIMIT 1", (old,)).fetchone():
+            db.execute("INSERT OR IGNORE INTO name_ledger (kind, key, namespace, slug, first_seen, changed) VALUES ('retired', ?, '', ?, ?, NULL)",
+                       (old, old, today))
     return retire(db, targets, notes, today, log)
 
 
 def retire(db: sqlite3.Connection, targets: dict[str, set[str]], notes: dict[str, str], today: str, log=print) -> int:
     made = 0
     for old, found in sorted(targets.items()):
-        if db.execute("SELECT 1 FROM name_ledger WHERE slug = ? AND namespace = '' LIMIT 1", (old,)).fetchone():
+        if db.execute("SELECT 1 FROM name_ledger WHERE slug = ? AND namespace = '' AND kind <> 'retired' LIMIT 1", (old,)).fetchone():
             continue  # other keys still lead to the old name: it stays a product
         if len(found) != 1:
             log(f"  names: {old!r} now leads to several products ({', '.join(sorted(found))}): no redirect")
@@ -149,7 +164,7 @@ def rename(db: sqlite3.Connection, old: str, new: str, today: str, note: str | N
     """A reviewed rename (registry/products/renamed.yaml): every key leading to old leads to new."""
     if old == new or db.execute("SELECT 1 FROM redirect WHERE old = ? AND new = ?", (old, new)).fetchone():
         return 0
-    moved = db.execute("UPDATE name_ledger SET slug = ?, changed = ? WHERE slug = ? AND namespace = ''", (new, today, old)).rowcount
+    moved = db.execute("UPDATE name_ledger SET slug = ?, changed = ? WHERE slug = ? AND namespace = '' AND kind <> 'retired'", (new, today, old)).rowcount
     db.execute("INSERT OR REPLACE INTO redirect (old, new, date, note) VALUES (?, ?, ?, ?)", (old, new, today, note))
     db.execute("UPDATE redirect SET new = ? WHERE new = ?", (new, old))
     return moved

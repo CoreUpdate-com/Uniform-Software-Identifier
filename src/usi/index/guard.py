@@ -1,8 +1,11 @@
 """Checks that stop a daily run from publishing a damaged dictionary, or say when it is getting old.
 
 - ``check_new_names``: a day that names far more new products than usual means
-  the ledger was lost or NVD changed how it writes vendors. Report only until a
-  limit is given (``usi sync --max-new-names``), then the NVD step fails.
+  the ledger was lost or NVD changed how it writes vendors. Above a fixed limit
+  the NVD step is skipped like a failed source (``NamesBrake``): the rest of the
+  dictionary is still published, NVD keeps yesterday's names, and the run fails
+  once NVD has not been read for 3 days. Only a person lets such a day through,
+  with a higher limit (``usi sync --max-new-names``).
 - ``shrink``: the append-only tables never lose rows.
 - ``stale``: sources whose last good reading is too old.
 - ``verify``: a dictionary restored from the release is sound and not older
@@ -17,18 +20,30 @@ import sqlite3
 from . import store
 
 STALE_DAYS = 3
+# New product names, plus names moved because NVD deprecated a name, accepted in one day.
+# A normal day gives 0 to a few dozen; a lost ledger gives about 170,000.
+NEW_NAMES_LIMIT = 3000
 
 
 class GuardError(RuntimeError):
     """A check failed: the run must not publish what it built."""
 
 
-def check_new_names(new: int, total: int, limit: int | None, log=print) -> None:
-    if limit is not None and new > limit:
-        raise GuardError(f"{new} new NVD pairs to name today (limit {limit}, {total} pairs in the feed): "
-                         "the names ledger may be lost or NVD changed its vendor names; not written")
+class NamesBrake(RuntimeError):
+    """Too many names given or moved by NVD in one day: today's NVD reading is not written."""
+
+
+def check_new_names(created: int, moved: int, total: int, limit: int | None = None, log=print) -> None:
+    """created: product names given for the first time; moved: names moved because NVD deprecated them.
+    New pairs joining a known product are not counted: they change no name."""
+    limit = NEW_NAMES_LIMIT if limit is None else limit
+    new = created + moved
+    if new > limit:
+        raise NamesBrake(f"{created} new product names and {moved} moved by NVD today (limit {limit}, {total} pairs in the feed): "
+                         "the names ledger may be lost or NVD changed its vendor names; NVD not written today. "
+                         "If the change is real, run the daily workflow by hand with a higher max_new_names")
     if new > max(200, total // 200):
-        log(f"  WARNING names: {new} new pairs to name today, far more than usual")
+        log(f"  WARNING names: {created} new product names and {moved} moved by NVD today, far more than usual")
 
 
 def shrink(before: dict[str, int], after: dict[str, int]) -> list[str]:

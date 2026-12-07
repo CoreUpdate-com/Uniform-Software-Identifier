@@ -1,5 +1,5 @@
 {
- "description": "Answers the search page (src/usi/web/page.html, static backend) and the Python reference (usi.index.suggest) must both give. Each case: 'input' typed in the search box -> first answer {base, version, how}, or {error: true}; 'build' [base, version, namespace, release] -> {usi} or {error: true}. The dictionary behind them is built by tests/unit/test_page_vectors.py.",
+ "description": "Answers the search page (src/usi/web/page.html, static backend) and the Python reference (usi.index.suggest) must both give. Each case: 'input' typed in the search box -> first answer {base, version, how}, or {error: true}; with 'top' N, words typed -> the first N answers {bases: [...]}, in order; 'build' [base, version, namespace, release] -> {usi} or {error: true}. The dictionary behind them is built by tests/unit/test_page_vectors.py.",
  "cases": [
   {
    "input": "pkg:deb/debian/curl@7.88.1-10+deb12u15?distro=debian-12",
@@ -460,6 +460,22 @@
    }
   },
   {
+   "input": "cpe:2.3:o:acme:router_x1_firmware:2.0",
+   "expect": {
+    "base": "usi:-:acme_router_x1:-:firmware",
+    "version": "2.0",
+    "how": "cpe_unknown"
+   }
+  },
+  {
+   "input": "cpe:2.3:o:acme:_firmware:2.0",
+   "expect": {
+    "base": "usi:-:-:-:firmware",
+    "version": "2.0",
+    "how": "cpe_unknown"
+   }
+  },
+  {
    "input": "cpe:/a:haxx:curl:8.5.0::~~~windows~~",
    "expect": {
     "base": "usi:-:-:-:curl?edition=~~~windows~~",
@@ -568,6 +584,82 @@
    ],
    "expect": {
     "usi": "usi:-:-:-:firefox:%C3%A9"
+   }
+  },
+  {
+   "input": "latitude 7440",
+   "top": 5,
+   "expect": {
+    "bases": [
+     "usi:-:dell_latitude_7440:-:firmware",
+     "usi:-:-:-:dell_latitude_7440"
+    ]
+   }
+  },
+  {
+   "input": "dell latitude firmware",
+   "top": 5,
+   "expect": {
+    "bases": [
+     "usi:-:dell_latitude_7440:-:firmware"
+    ]
+   }
+  },
+  {
+   "input": "firefox",
+   "top": 5,
+   "expect": {
+    "bases": [
+     "usi:-:-:-:firefox",
+     "usi:-:-:-:firefox_esr"
+    ]
+   }
+  },
+  {
+   "input": "firef",
+   "top": 5,
+   "expect": {
+    "bases": [
+     "usi:-:-:-:firefox",
+     "usi:-:-:-:firefox_esr"
+    ]
+   }
+  },
+  {
+   "input": "curl",
+   "top": 5,
+   "expect": {
+    "bases": [
+     "usi:-:-:-:curl"
+    ]
+   }
+  },
+  {
+   "input": "mozilla firefox esr",
+   "top": 5,
+   "expect": {
+    "bases": [
+     "usi:-:-:-:firefox_esr"
+    ]
+   }
+  },
+  {
+   "input": "cisco ios",
+   "top": 5,
+   "expect": {
+    "bases": [
+     "usi:-:-:-:ios"
+    ]
+   }
+  },
+  {
+   "input": "7440",
+   "top": 5,
+   "expect": {
+    "bases": [
+     "usi:-:dell_latitude_7440:-:firmware",
+     "usi:-:-:-:dell_latitude_7440"
+    ]
    }
   }
  ]

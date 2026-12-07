@@ -60,7 +60,8 @@ def main(argv: list[str] | None = None) -> int:
     sync.add_argument("--only", help="comma-separated subset of: deb,rpm,apk,winget,nvd,gem,cargo,pypi,npm,golang; "
                                      "'names' only re-applies the reviewed files of registry/products/ (seconds)")
     sync.add_argument("--nvd-file", type=Path, help="use a local copy of the NVD CPE dictionary feed")
-    sync.add_argument("--max-new-names", type=int, help="fail the NVD step when more new pairs than this would be named (default: report only)")
+    sync.add_argument("--max-new-names", type=int, help="new product names (and names moved by NVD) accepted today before the NVD step is skipped "
+                      "(default 3000; raise it only after checking the change is real)")
     verify = sub.add_parser("verify", help="check a dictionary before using it: file sound, no fewer rows than a published stats.json")
     verify.add_argument("--db", type=Path, required=True)
     verify.add_argument("--stats", type=Path, help="stats.json published with the previous dictionary")

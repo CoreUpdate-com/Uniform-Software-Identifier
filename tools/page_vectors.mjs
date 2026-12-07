@@ -38,6 +38,7 @@ for (const v of vectors.cases) {
     out.push(r.error ? { error: true } : { usi: r.usi });
   } else {
     const items = await S.search(v.input);
+    if (v.top) { out.push({ bases: items.slice(0, v.top).map(it => it.base) }); continue; }
     const first = items[0] || {};
     out.push(first.error ? { error: true } : { base: first.base, version: first.version, how: first.how });
   }

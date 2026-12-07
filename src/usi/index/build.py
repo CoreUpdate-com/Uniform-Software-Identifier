@@ -168,7 +168,7 @@ def _winget(db: sqlite3.Connection, config: dict, cache: Path, today: str, log) 
 def _follow_redirects(db: sqlite3.Connection, kind: str) -> None:
     """Entries of the ledger that lead to a retired name lead to the name that replaced it."""
     for old, new in db.execute("SELECT old, new FROM redirect").fetchall():
-        db.execute("UPDATE name_ledger SET slug = ? WHERE kind = ? AND slug = ? AND namespace = ''", (new, kind, old))
+        db.execute("UPDATE name_ledger SET slug = ? WHERE kind = ? AND slug = ? AND namespace = ''", (new, kind, old))  # never kind "retired"
 
 
 NVD_SHRINK = 0.9
@@ -226,8 +226,9 @@ def _nvd(db: sqlite3.Connection, config: dict, cache: Path, today: str, log, loc
     previous = int((db.execute("SELECT value FROM meta WHERE key = 'nvd_names'").fetchone() or ["0"])[0])
     if count < NVD_SHRINK * previous:
         raise sources.SourceMissing(f"NVD feed of {count} names, against {previous} at the last reading: not read today")
-    names, report = ledger.stabilise(names, ledger.load(db, "cpe"), set(ledger.redirects(db)))
-    guard.check_new_names(len(report["created"]), len(pairs), max_new_names, log)
+    names, report = ledger.stabilise(names, ledger.load(db, "cpe"), set(ledger.redirects(db)) | ledger.retired(db))
+    moved = sum(1 for _, _, basis in report["changed"].values() if basis == ledger.FOLLOWS_NVD)
+    guard.check_new_names(len(report["created"]), moved, len(pairs), max_new_names, log)
     made = ledger.write(db, "cpe", report["new"], report["changed"], today, log)
     _follow_redirects(db, "winget")
     store.set_meta(db, "nvd_names", str(count))
@@ -493,6 +494,7 @@ def _link_names(db: sqlite3.Connection, log, today: str = "") -> None:
     """
     held = ledger.load(db, "winget")
     moved = ledger.redirects(db)
+    gone = ledger.retired(db)
     new_entries: dict[str, tuple] = {}
     changes: dict[str, tuple] = {}
     by_vendor_product: dict[str, set[str]] = {}
@@ -536,6 +538,8 @@ def _link_names(db: sqlite3.Connection, log, today: str = "") -> None:
                 break
         if slug is None:
             slug = ledger.resolve(slugify(key), moved)
+            if slug in gone:  # a name taken back is never given again
+                slug = next(f"{slug}.{n}" for n in range(2, 10**6) if f"{slug}.{n}" not in gone)
             if slug in slugs:
                 basis = "same name as an existing product"
             elif not naming.compact(slug):
@@ -570,7 +574,7 @@ def _link_names(db: sqlite3.Connection, log, today: str = "") -> None:
         links.append((package_id, slug, basis))
         names.setdefault(k_name, set()).add(slug)
     db.executemany("INSERT OR IGNORE INTO product (slug, namespace, class, label, vendor, cpe_product, names) VALUES (?, ?, ?, ?, ?, ?, ?)", list(created.values()))
-    existing = {slug for (slug,) in db.execute("SELECT DISTINCT slug FROM name_ledger WHERE namespace = ''")}
+    existing = {slug for (slug,) in db.execute("SELECT DISTINCT slug FROM name_ledger WHERE namespace = '' AND kind <> 'retired'")}
     made = ledger.write(db, "winget", new_entries, changes, today or datetime.date.today().isoformat(), log)
     _record_names(db, today or datetime.date.today().isoformat(), "winget",
                   {"pairs": len(new_entries), "created": len({s for _, s in new_entries.values() if s not in existing}),

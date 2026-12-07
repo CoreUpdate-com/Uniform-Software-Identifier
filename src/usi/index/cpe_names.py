@@ -10,8 +10,8 @@ Rules:
 - the slug is the product string when a single vendor uses it among the names
   that are not deprecated, otherwise ``<vendor>_<product>``; hardware always
   carries the vendor;
-- ``<model>_firmware`` next to a hardware product ``<model>`` of the same vendor
-  is the firmware of that model: ``usi:-:<vendor>_<model>:-:firmware:<version>``;
+- an operating system ``<model>_firmware`` is the firmware of that model, whether
+  or not NVD lists the hardware: ``usi:-:<vendor>_<model>:-:firmware:<version>``;
 - the CPE ``update`` is appended to the version; version ``-`` gives an
   identifier without version, version ``*`` a pattern;
 - language, sw_edition, target_sw and target_hw become qualifiers;
@@ -52,6 +52,16 @@ def slugify(text: str) -> str:
     return text or "unnamed"
 
 
+FIRMWARE_RULE = "firmware of a hardware model"
+
+
+def firmware_model(part: str, vendor: str, product: str) -> str | None:
+    """The hardware model slug when the pair is the firmware of a model ("o:dell:latitude_7440_firmware")."""
+    if part == "o" and product.endswith("_firmware") and slugify(product[: -len("_firmware")]) != "unnamed":
+        return slugify(f"{vendor}_{product[: -len('_firmware')]}")
+    return None
+
+
 def _rule(rule) -> dict | None:
     return {"product": rule} if isinstance(rule, str) else rule
 
@@ -71,15 +81,12 @@ class Converter:
         # for the whole dictionary. Without it, the fallback below looks at vendors only.
         self.names = names or {}
         self.vendors: dict[str, set[str]] = {}  # product string -> vendors using it (parts a and o, not deprecated)
-        self.hardware: set[tuple[str, str]] = set()
 
     def observe(self, name: str, deprecated: bool) -> None:
         fields = split(name)
         if fields is None or deprecated:
             return
-        if fields["part"] == "h":
-            self.hardware.add((fields["vendor"], fields["product"]))
-        else:
+        if fields["part"] != "h":
             self.vendors.setdefault(fields["product"], set()).add(fields["vendor"])
 
     def product(self, fields: dict[str, str]) -> tuple[str | None, str]:
@@ -91,8 +98,9 @@ class Converter:
         prefixed = slugify(f"{vendor}_{product}")
         if fields["part"] == "h":
             return None, prefixed
-        if fields["part"] == "o" and product.endswith("_firmware") and (vendor, product[: -len("_firmware")]) in self.hardware:
-            return slugify(f"{vendor}_{product[: -len('_firmware')]}"), "firmware"
+        model = firmware_model(fields["part"], vendor, product)
+        if model:
+            return model, "firmware"
         if len(self.vendors.get(product, ())) <= 1:
             return None, slugify(product)
         return None, prefixed

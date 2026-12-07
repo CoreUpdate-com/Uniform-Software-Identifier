@@ -176,7 +176,10 @@ of the repository does not grow with it. A source that fails is skipped for
 the day and the dictionary keeps what it read before; a source not read for 3
 days fails the run, after publishing. `tools/dictionary_release.sh` keeps the
 release complete at every moment: a run that starts with no usable base stops,
-unless it is started by hand with `bootstrap=true`.
+unless it is started by hand with `bootstrap=true`. A day that would give more
+than 3,000 new product names (a lost names ledger, NVD renaming its vendors)
+skips NVD like a failed source and opens an issue; only a run started by hand
+with a higher `max_new_names` lets it through.
 
 The search page warns when the dictionary, or one of its sources, has not been
 updated for more than 3 days. GitHub turns off a schedule after 60 days without
