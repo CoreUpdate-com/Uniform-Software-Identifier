@@ -184,9 +184,9 @@
    "cpe23": "cpe:2.3:o:*:windows_11:10.0.26100.4188:*:*:*:*:*:*:*"
   },
   {
-   "usi": "usi:-:-:-:fortinet_fortigate_60f",
+   "usi": "usi:-:fortinet_fortigate_60f:-:hardware",
    "part": "h",
-   "cpe23": "cpe:2.3:h:*:fortinet_fortigate_60f:*:*:*:*:*:*:*:*"
+   "cpe23": "cpe:2.3:h:fortinet_fortigate_60f:hardware:*:*:*:*:*:*:*:*"
   },
   {
    "usi": "usi:deb:ubuntu:26.04:curl:8.18.0-1ubuntu2.8",

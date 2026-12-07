@@ -128,11 +128,16 @@ Rules that hold for every type:
 - **Granularity**: when two variants may diverge (Firefox and Firefox ESR,
   editions built from different code) they get separate names. Merging two
   names later is an alias; splitting one would break stored identifiers.
-- **Hardware models** are products. The slug carries the vendor
-  (`fortinet_fortigate_60f`): model numbers are unique per vendor only. What an
-  inventory usually records is the system running on the model, written with
-  the model as a qualifier: `usi:-:-:-:fortios:7.4.3?hw=fortinet_fortigate_60f`
-  (see qualifiers below).
+- **Hardware models** are namespaces. The model slug carries the vendor
+  (`fortinet_fortigate_60f`): model numbers are unique per vendor only. The
+  device itself is the component `hardware` under its model, its revision the
+  release: `usi:-:fortinet_fortigate_60f:-:hardware`,
+  `usi:-:tp-link_archer_c7:v5:hardware`. A model never takes a plain product
+  name, so a device and a program of the same vendor and name
+  (`h:veeam:one`, `a:veeam:one`) never compete for one. What an inventory
+  usually records is the system running on the model, written with the model
+  as a qualifier: `usi:-:-:-:fortios:7.4.3?hw=fortinet_fortigate_60f` (see
+  qualifiers below).
 - **Software reported by technical component.** Some systems do not report a
   product but a list of technical components, and their vendor's security
   notes name the same components. The name is then the component, as the
@@ -159,7 +164,8 @@ Rules that hold for every type:
   component (`usi:-:-:-:sap_basis:757`).
 - **Firmware numbered per model**: the namespace is the hardware model slug,
   the release its hardware revision or `-`, and the name a component
-  (`firmware`, `bios`, `bmc`, `ec`, `microcode`, `bootloader`, …):
+  (`hardware` for the device itself, `firmware`, `bios`, `bmc`, `ec`,
+  `microcode`, `bootloader`, …):
   `usi:-:tp-link_archer_c7:v5:firmware:3.15.3`.
 - **Systems numbered across models** (FortiOS, Junos, Cisco IOS) are ordinary
   products; the model is the `hw` qualifier:

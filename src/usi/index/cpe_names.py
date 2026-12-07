@@ -8,8 +8,9 @@ ecosystem; a reviewed mapping replaces it entry by entry.
 Rules:
 - the unit is the (part, vendor, product) pair;
 - the slug is the product string when a single vendor uses it among the names
-  that are not deprecated, otherwise ``<vendor>_<product>``; hardware always
-  carries the vendor;
+  that are not deprecated, otherwise ``<vendor>_<product>``;
+- hardware is a model, ``<vendor>_<product>``, and the device itself is the
+  component ``hardware`` under it: ``usi:-:<vendor>_<model>:-:hardware``;
 - an operating system ``<model>_firmware`` is the firmware of that model, whether
   or not NVD lists the hardware: ``usi:-:<vendor>_<model>:-:firmware:<version>``;
 - the CPE ``update`` is appended to the version; version ``-`` gives an
@@ -53,6 +54,13 @@ def slugify(text: str) -> str:
 
 
 FIRMWARE_RULE = "firmware of a hardware model"
+HARDWARE_RULE = "hardware model"
+MODEL_RULES = (FIRMWARE_RULE, HARDWARE_RULE)
+
+
+def hardware_model(part: str, vendor: str, product: str) -> str | None:
+    """The model slug when the pair is a device ("h:dell:latitude_7440"): its identifier is ``usi:-:<model>:-:hardware``."""
+    return slugify(f"{vendor}_{product}") if part == "h" else None
 
 
 def firmware_model(part: str, vendor: str, product: str) -> str | None:
@@ -97,7 +105,7 @@ class Converter:
             return decided[0], decided[1]
         prefixed = slugify(f"{vendor}_{product}")
         if fields["part"] == "h":
-            return None, prefixed
+            return prefixed, "hardware"
         model = firmware_model(fields["part"], vendor, product)
         if model:
             return model, "firmware"

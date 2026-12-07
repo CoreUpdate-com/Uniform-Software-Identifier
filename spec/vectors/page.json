@@ -454,7 +454,7 @@
   {
    "input": "cpe:2.3:h:dell:latitude_7440:-:*:*:*:*:*:*:*",
    "expect": {
-    "base": "usi:-:-:-:dell_latitude_7440",
+    "base": "usi:-:dell_latitude_7440:-:hardware",
     "version": "",
     "how": "cpe_unknown"
    }
@@ -592,7 +592,7 @@
    "expect": {
     "bases": [
      "usi:-:dell_latitude_7440:-:firmware",
-     "usi:-:-:-:dell_latitude_7440"
+     "usi:-:dell_latitude_7440:-:hardware"
     ]
    }
   },
@@ -658,7 +658,7 @@
    "expect": {
     "bases": [
      "usi:-:dell_latitude_7440:-:firmware",
-     "usi:-:-:-:dell_latitude_7440"
+     "usi:-:dell_latitude_7440:-:hardware"
     ]
    }
   },

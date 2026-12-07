@@ -114,7 +114,8 @@ def _products(db: sqlite3.Connection, query: str, tokens: list[str], out: dict) 
 
 
 def _modeled(db: sqlite3.Connection, query: str, found: list[tuple[str, str]], out: dict) -> None:
-    """Products under a hardware model ("usi:-:dell_latitude_7440:-:firmware"), found by the words of their label."""
+    """Products under a hardware model ("usi:-:dell_latitude_7440:-:firmware"), found by the words of their label.
+    The device itself ("usi:-:dell_latitude_7440:-:hardware") is titled by its model."""
     for namespace, slug in found:
         row = db.execute("SELECT label, class, names FROM product WHERE namespace = ? AND slug = ?", (namespace, slug)).fetchone()
         if not row:
@@ -123,7 +124,8 @@ def _modeled(db: sqlite3.Connection, query: str, found: list[tuple[str, str]], o
         extra = len(set(re.findall(r"[a-z0-9]+", (label + " " + slug).lower())) - set(re.findall(r"[a-z0-9]+", query.lower())))
         kind = {"a": "application", "o": "operating system", "h": "hardware"}.get(cls, "product")
         detail = f"{label} - " + (f"{names} name(s) in NVD" if names else "not in NVD")
-        item = _item(f"usi:-:{namespace}:-:{slug}", kind, "-", f"{slug} of {namespace}".replace("_", " "), detail,
+        title = namespace if slug == "hardware" else f"{slug} of {namespace}"
+        item = _item(f"usi:-:{namespace}:-:{slug}", kind, "-", title.replace("_", " "), detail,
                      (2, 1, 0 if names else 1, -min(names, 500), extra))
         item.update({"aka": [], "branches": [], "note": None, "status": "provisional"})
         out[item["base"]] = item
@@ -191,7 +193,9 @@ def from_cpe(db: sqlite3.Connection, text: str) -> tuple[str, str]:
         raise UsiError(f"not a CPE name: {text!r}")
     # The ledger knows the part: "a:cisco:ios" and "o:cisco:ios" may be two products.
     alias = db.execute("SELECT slug, namespace FROM name_ledger WHERE kind = 'cpe' AND key = ?",
-                       (f"{fields['part']}:{fields['vendor']}:{fields['product']}",)).fetchone()         or db.execute("SELECT slug, namespace FROM product_alias WHERE kind = 'cpe' AND key = ?", (f"{fields['vendor']}:{fields['product']}",)).fetchone()
+                       (f"{fields['part']}:{fields['vendor']}:{fields['product']}",)).fetchone()
+    if not alias and fields["part"] != "h":  # a device is never named after a product of the same vendor and name
+        alias = db.execute("SELECT slug, namespace FROM product_alias WHERE kind = 'cpe' AND key = ?", (f"{fields['vendor']}:{fields['product']}",)).fetchone()
     names = {(fields["part"], fields["vendor"], fields["product"]): (alias[1] or None, alias[0], "")} if alias else {}
     branches = {(parent, label.lower()): slug for slug, parent, label in db.execute("SELECT slug, parent, label FROM branch")}
     converter = Converter(names, branches)

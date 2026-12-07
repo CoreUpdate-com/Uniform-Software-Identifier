@@ -8,17 +8,20 @@ pairs are the same product and which product gets the plain name.
 
 Rules, in order:
 
-1. A reviewed decision in ``registry/products/overrides.yaml`` wins.
-2. Hardware always carries its vendor; an operating system ``<model>_firmware``
-   is the firmware of that model, named ``firmware`` under the model.
-3. Pairs sharing a product string are the same product when NVD deprecated one
+1. Hardware is a model, ``<vendor>_<product>``, and the device is named
+   ``hardware`` under it (``usi:-:dell_latitude_7440:-:hardware``), whatever
+   is decided for a product of the same vendor and name.
+2. A reviewed decision in ``registry/products/overrides.yaml`` wins.
+3. An operating system ``<model>_firmware`` is the firmware of that model,
+   named ``firmware`` under the model.
+4. Pairs sharing a product string are the same product when NVD deprecated one
    into the other, when the vendor is just the product's own name
    (``curl_project``, ``notepad-plus-plus``), or when the smaller one lists the
    same versions as the larger one and neither is a plugin of something else.
-4. The plain name (``git``) goes to the group named after the product, else to
+5. The plain name (``git``) goes to the group named after the product, else to
    a group holding at least 80 % of the names. Generic words (``server``,
    ``agent``) are never used alone.
-5. Every other group is ``<vendor>_<product>``.
+6. Every other group is ``<vendor>_<product>``.
 """
 
 from __future__ import annotations
@@ -26,7 +29,7 @@ from __future__ import annotations
 import re
 from collections import Counter, defaultdict
 
-from .cpe_names import FIRMWARE_RULE, firmware_model, slugify
+from .cpe_names import FIRMWARE_RULE, HARDWARE_RULE, firmware_model, hardware_model, slugify
 
 DOMINANT = 0.8
 _COMPACT_RE = re.compile(r"[^a-z0-9]")
@@ -80,12 +83,12 @@ def assign(pairs: dict[tuple[str, str, str], Pair], edges: set[tuple[tuple, tupl
     by_product: dict[str, list[tuple]] = defaultdict(list)
     for key in pairs:
         part, vendor, product = key
-        if f"{vendor}:{product}" in overrides:
+        if part == "h":  # a device is its model, whatever is decided for a product of the same vendor and name
+            out[key] = (hardware_model(part, vendor, product), "hardware", HARDWARE_RULE)
+        elif f"{vendor}:{product}" in overrides:
             out[key] = (None, overrides[f"{vendor}:{product}"], "reviewed decision")
         elif f"{vendor}:{product}" in merges:
             merged[key] = merges[f"{vendor}:{product}"]
-        elif part == "h":
-            out[key] = (None, slugify(f"{vendor}_{product}"), "hardware carries its vendor")
         elif firmware_model(part, vendor, product):
             out[key] = (firmware_model(part, vendor, product), "firmware", FIRMWARE_RULE)
         else:

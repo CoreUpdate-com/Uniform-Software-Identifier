@@ -13,6 +13,7 @@ usi:rpm:rhel:10:curl:8.12.1-9.el10_3                  the RHEL 10 package
 usi:deb:debian:12:vim:2:9.0.1378-2+deb12u2          epochs need no escaping
 usi:pypi:-:-:pycrypto:2.6.1                           a PyPI module
 usi:-:-:-:fortios:7.4.3?hw=fortinet_fortigate_60f     a system on an appliance
+usi:-:dell_latitude_7440:-:hardware                   a hardware model: the device itself
 usi:-:dell_latitude_7440:-:bios:1.14.0                firmware numbered per hardware model
 usi:deb:*:*:libtimedate-perl:2.3300-2                 a pattern: distribution unknown
 ```

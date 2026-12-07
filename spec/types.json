@@ -11,7 +11,7 @@
    "name_rule": "slug",
    "version_case": "preserve",
    "version_rule": null,
-   "source": "Named by the USI registry. Namespace and release are '-' except for firmware numbered per hardware model, where the namespace is the hardware model slug and the release its hardware revision."
+   "source": "Named by the USI registry. Namespace and release are '-' except for a hardware model (the device, named 'hardware', and firmware numbered per model), where the namespace is the hardware model slug and the release its hardware revision."
   },
   "alpm": {
    "kind": "distro",

@@ -266,7 +266,7 @@ const T = {
     cpe3u:"Two programs, two names. The plain name goes to Git itself, the plugin keeps its vendor in front. Which one gets the plain name is a rule of the dictionary.",
     cpe4u:"A branch is a product of its own, linked to Firefox. Both CPE spellings convert to it. This covers only declared branches: Firefox ESR and Thunderbird ESR today.",
     cpe5u:"The package has its own identifier, copied from the package database and linked to curl 8.5.0. Saying which flaws Ubuntu fixed in it still takes Ubuntu's security data.",
-    cpe6u:"One identifier carries the model and the firmware version. The model name itself comes from the dictionary.",
+    cpe6u:"The model is the namespace: the device and its firmware sit under one name, which comes from the dictionary.",
     cpe7u:"The name comes from the winget catalogue, where ShareX is listed. Software that appears in none of the sources still has no public name.",
     cpe8u:"The update has an identifier, linked to the build it brings and to the update it replaces (KB5043080). The links come from Microsoft's update feed, which goes back to 2016; about half of its entries are linked so far.",
     purl1u:"The distribution release is a required field: this is the Debian 12 package. When it is unknown it is written *, and the string is then a question, not a name.",
@@ -370,7 +370,7 @@ const T = {
     cpe3u:"Deux programmes, deux noms. Le nom simple va à Git lui-même, l'extension garde son éditeur devant. Le choix de celui qui reçoit le nom simple est une règle du dictionnaire.",
     cpe4u:"Une branche est un produit à part entière, relié à Firefox. Les deux écritures CPE se convertissent vers lui. Cela ne vaut que pour les branches déclarées : Firefox ESR et Thunderbird ESR aujourd'hui.",
     cpe5u:"Le paquet a son propre identifiant, copié depuis la base de paquets et relié à curl 8.5.0. Savoir quelles failles Ubuntu y a corrigées demande toujours les données de sécurité d'Ubuntu.",
-    cpe6u:"Un seul identifiant porte le modèle et la version du firmware. Le nom du modèle, lui, vient du dictionnaire.",
+    cpe6u:"Le modèle devient l'espace de noms : l'appareil et son firmware se rangent sous un même nom, qui vient du dictionnaire.",
     cpe7u:"Le nom vient du catalogue winget, où ShareX est référencé. Un logiciel absent de toutes les sources n'a toujours pas de nom public.",
     cpe8u:"La mise à jour a un identifiant, relié au build qu'elle apporte et à la mise à jour qu'elle remplace (KB5043080). Ces liens viennent du flux de mises à jour de Microsoft, qui remonte à 2016 ; environ la moitié de ses entrées est reliée à ce jour.",
     purl1u:"La version de la distribution est un champ obligatoire : ici, le paquet de Debian 12. Quand on l'ignore, on écrit *, et la chaîne devient une question, pas un nom.",
@@ -438,7 +438,7 @@ const DEMO = [
   {base:"usi:-:-:-:windows_11_24h2", kind:"operating system", title:"windows 11 24h2", detail:"microsoft windows 11 24h2", v:["10.0.26100.2033","10.0.26100.1742"]},
   {base:"usi:-:-:-:sap_basis", kind:"application", title:"sap basis", detail:"sap basis", v:["914","758","757","756","755","750","740"]},
   {base:"usi:-:-:-:fortios", kind:"operating system", title:"fortios", detail:"fortinet fortios", v:["7.6.4","7.4.8","7.4.3","7.2.11","7.0.17"]},
-  {base:"usi:-:-:-:fortinet_fortigate_60f", kind:"hardware", title:"fortinet fortigate 60f", detail:"fortinet fortigate 60f", v:[]}
+  {base:"usi:-:fortinet_fortigate_60f:-:hardware", kind:"hardware", title:"fortinet fortigate 60f", detail:"fortinet fortigate 60f", v:[]}
 ];
 const $ = id => document.getElementById(id);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -655,8 +655,11 @@ const S = (() => {
     if (row) return [row[0], row[1] ? "cpe_deprecated" : "cpe_exact"];
     const f = name.split(/(?<!\\):/).map(x => x === "*" || x === "-" ? x : x.replace(/\\(.)/g, "$1"));
     const [, , part, vendor, product, ver, update, edition, language, swEdition, targetSw, targetHw] = f;
-    const pair = await lookup("pair", part + ":" + vendor + ":" + product) || await lookup("pair", vendor + ":" + product);
-    let slug = pair ? pair[0] : slugify(part === "h" ? vendor + "_" + product : product), ns = pair && pair[1] ? pair[1] : "-";
+    // A device is never named after a product of the same vendor and name: only its own pair counts.
+    const pair = await lookup("pair", part + ":" + vendor + ":" + product) || (part !== "h" && await lookup("pair", vendor + ":" + product)) || null;
+    let slug = pair ? pair[0] : slugify(product), ns = pair && pair[1] ? pair[1] : "-";
+    // Unknown "h:<vendor>:<model>": the device, named "hardware" under its model.
+    if (!pair && part === "h") { ns = slugify(vendor + "_" + product); slug = "hardware"; }
     // Unknown "o:<vendor>:<model>_firmware": the firmware of that model, as the dictionary names it.
     const model = product.endsWith("_firmware") ? product.slice(0, -"_firmware".length) : "";
     if (!pair && part === "o" && model && slugify(model) !== "unnamed") { ns = slugify(vendor + "_" + model); slug = "firmware"; }
@@ -733,7 +736,7 @@ const S = (() => {
     const [slug, , names, cls, , label, , , ns] = e, seen = new Set(asked);
     const extra = [...new Set(words(label + " " + slug))].filter(x => !seen.has(x)).length;
     const it = { base: "usi:-:" + ns + ":-:" + slug, kind: { a: "application", o: "operating system", h: "hardware" }[cls] || "product", type: "-",
-      title: (slug + " of " + ns).replace(/_/g, " "), detail: label + " - " + (names ? names + " name(s) in NVD" : "not in NVD"),
+      title: (slug === "hardware" ? ns : slug + " of " + ns).replace(/_/g, " "), detail: label + " - " + (names ? names + " name(s) in NVD" : "not in NVD"),
       _score: [2, 1, names ? 0 : 1, -Math.min(names, 500), extra], aka: [], branches: [], note: null, status: "provisional" };
     out.set(it.base, it);
   }
@@ -927,7 +930,7 @@ const NOTATIONS = [
     ["cpe:2.3:o:microsoft:windows_11_24h2:10.0.26100.2033:*:*:*:*:*:x64:*"],
     ["cpe:2.3:a:sap:basis:7.57", "cpe:2.3:a:sap:sap_basis:757", "cpe:2.3:a:sap:netweaver_application_server_abap:sap_basis_757"] ], fix:[
     ["usi:-:-:-:notepad++:1.0"], ["usi:-:-:-:wireshark:0.10.3"], ["usi:-:-:-:git:2.40.0", "usi:-:-:-:jenkins_git:4.11.3"], ["usi:-:-:-:firefox_esr:91.9.1"],
-    ["usi:deb:ubuntu:24.04:curl:8.5.0-2ubuntu10.6"], ["usi:-:dell_latitude_7440:-:firmware:1.12.0"], ["usi:-:-:-:sharex:22.5.0"],
+    ["usi:deb:ubuntu:24.04:curl:8.5.0-2ubuntu10.6"], ["usi:-:dell_latitude_7440:-:hardware", "usi:-:dell_latitude_7440:-:firmware:1.12.0"], ["usi:-:-:-:sharex:22.5.0"],
     ["usi:patch:microsoft:-:KB5044284", "usi:-:-:-:windows_11_24h2:10.0.26100.2033"], ["usi:-:-:-:sap_basis:757"] ] },
   { name:"Package URL", sample:"pkg:deb/ubuntu/curl@8.5.0-2ubuntu10.6", key:"purl", cases:[
     ["pkg:deb/debian/libtimedate-perl@2.3300-2", "pkg:deb/ubuntu/libtimedate-perl@2.3300-2"],

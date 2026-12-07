@@ -285,3 +285,22 @@ def test_the_firmware_of_a_model_takes_the_model_form_and_its_plain_name_is_reti
     assert ledger.retired(restored) == {"fw_firmware"}
     db.close()
     restored.close()
+
+
+def test_a_device_takes_the_model_form_and_gives_up_its_plain_name(tmp_path):
+    """Before December 2026 a device had a plain name ("h:veeam:one" held veeam_one, the software veeam_one.2)."""
+    db_path = tmp_path / "usi.sqlite"
+    db = store.connect(db_path)
+    ledger.write(db, "cpe", {"h:veeam:one": (None, "veeam_one"), "a:veeam:one": (None, "veeam_one.2")}, {}, "2026-12-01")
+    db.commit()
+    db.close()
+    feed = [("cpe:2.3:h:veeam:one:-:*:*:*:*:*:*:*", "Veeam ONE appliance"), _cpe("veeam", "one", "12.0"), _cpe("other", "tool", "1.0")]
+    build.sync(db_path, tmp_path / "cache", only=("nvd",), nvd_file=_feed(tmp_path / "d1.tar.gz", feed), log=lambda *_: None)
+    db = store.connect(db_path)
+    names = ledger.load(db, "cpe")
+    assert names["h:veeam:one"] == ("veeam_one", "hardware")
+    # The software keeps its name: moving it is a reviewed decision, not this rule.
+    assert names["a:veeam:one"] == (None, "veeam_one.2")
+    assert ledger.retired(db) == {"veeam_one"} and ledger.redirects(db) == {}
+    assert db.execute("SELECT usi FROM cpe WHERE part = 'h'").fetchone()[0] == "usi:-:veeam_one:-:hardware"
+    db.close()

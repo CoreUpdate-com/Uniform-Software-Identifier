@@ -270,14 +270,14 @@
    }
   },
   {
-   "comment": "a hardware model",
-   "input": "usi:-:-:-:fortinet_fortigate_60f",
-   "canonical": "usi:-:-:-:fortinet_fortigate_60f",
+   "comment": "a hardware model: the device is the component 'hardware' under its model",
+   "input": "usi:-:fortinet_fortigate_60f:-:hardware",
+   "canonical": "usi:-:fortinet_fortigate_60f:-:hardware",
    "pattern": false,
    "type": "-",
-   "namespace": null,
+   "namespace": "fortinet_fortigate_60f",
    "release": null,
-   "name": "fortinet_fortigate_60f",
+   "name": "hardware",
    "version": null,
    "qualifiers": {}
   },

@@ -66,8 +66,9 @@ USI_ONLY = {
         "kind": "product",
         "release": "optional", "namespace": "optional", "namespace_case": "lower", "name_case": "lower", "name_rule": "slug",
         "version_case": "preserve", "version_rule": None,
-        "source": "Named by the USI registry. Namespace and release are '-' except for firmware numbered per hardware "
-                  "model, where the namespace is the hardware model slug and the release its hardware revision.",
+        "source": "Named by the USI registry. Namespace and release are '-' except for a hardware model (the device, named "
+                  "'hardware', and firmware numbered per model), where the namespace is the hardware model slug and the release "
+                  "its hardware revision.",
     },
     "appx": {
         "kind": "native",

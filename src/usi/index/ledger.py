@@ -15,10 +15,12 @@ that name wins over today's computation:
   pair into another product. Both are recorded, and a name nothing leads to any
   more becomes a redirect to the name that replaced it;
 - the firmware of a model (``o:<vendor>:<model>_firmware``) takes the form
-  ``usi:-:<vendor>_<model>:-:firmware`` even when an earlier day gave it a plain
-  name (before December 2026 the rule needed the hardware in NVD). The plain name
-  is retired without a redirect, since a redirect cannot change the form of an
-  identifier, and it is never given again (kind ``retired`` in the ledger).
+  ``usi:-:<vendor>_<model>:-:firmware`` and a device (``h:<vendor>:<model>``)
+  the form ``usi:-:<vendor>_<model>:-:hardware``, even when an earlier day gave
+  it a plain name (before December 2026 the firmware rule needed the hardware in
+  NVD, and hardware had plain names). The plain name is retired without a
+  redirect, since a redirect cannot change the form of an identifier, and it is
+  never given again (kind ``retired`` in the ledger).
 
 Keys: ``cpe`` "part:vendor:product", ``winget`` the package identifier.
 """
@@ -30,7 +32,7 @@ import sqlite3
 from collections import Counter, defaultdict
 from pathlib import Path
 
-from .cpe_names import FIRMWARE_RULE, slugify
+from .cpe_names import MODEL_RULES, slugify
 
 FOLLOWS_NVD = "NVD deprecated this name into another product name"
 
@@ -82,7 +84,7 @@ def stabilise(computed: dict[tuple, tuple], known: dict[str, tuple], retired: se
             fresh.append(pair)
         elif held == (namespace, slug):
             final[pair] = (namespace, slug, basis)
-        elif basis.startswith("reviewed decision") or basis == FOLLOWS_NVD or (basis == FIRMWARE_RULE and held[0] is None):
+        elif basis.startswith("reviewed decision") or basis == FOLLOWS_NVD or (basis in MODEL_RULES and held[0] is None):
             final[pair] = (namespace, slug, basis)
             changed[key] = (held, (namespace, slug), basis)
         else:
@@ -135,7 +137,7 @@ def write(db: sqlite3.Connection, kind: str, new: dict[str, tuple], changed: dic
         if old[0] is None and new_[0] is None:
             targets[old[1]].add(new_[1])
             notes[old[1]] = basis
-    # A plain name that became the firmware of a model: no redirect can say that; the name is retired.
+    # A plain name that became a model's firmware or device: no redirect can say that; the name is retired.
     for old in sorted({old[1] for old, new_, _ in changed.values() if old[0] is None and new_[0] is not None}):
         if not db.execute("SELECT 1 FROM name_ledger WHERE slug = ? AND namespace = '' AND kind <> 'retired' LIMIT 1", (old,)).fetchone():
             db.execute("INSERT OR IGNORE INTO name_ledger (kind, key, namespace, slug, first_seen, changed) VALUES ('retired', ?, '', ?, ?, NULL)",

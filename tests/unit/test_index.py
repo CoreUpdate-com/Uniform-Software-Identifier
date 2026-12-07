@@ -42,7 +42,7 @@ def converter():
         # The same product string under two vendors: two different programs, never merged on the name.
         ("cpe:2.3:a:jenkins:git:4.0:*:*:*:*:jenkins:*:*", "usi:-:-:-:jenkins_git:4.0?tsw=jenkins"),
         ("cpe:2.3:a:git-scm:git:2.40.0:*:*:*:*:*:*:*", "usi:-:-:-:git-scm_git:2.40.0"),
-        ("cpe:2.3:h:tp-link:archer_c7:v5:*:*:*:*:*:*:*", "usi:-:-:-:tp-link_archer_c7:v5"),
+        ("cpe:2.3:h:tp-link:archer_c7:v5:*:*:*:*:*:*:*", "usi:-:tp-link_archer_c7:-:hardware:v5"),
         ("cpe:2.3:o:tp-link:archer_c7_firmware:3.15.3:*:*:*:*:*:*:*", "usi:-:tp-link_archer_c7:-:firmware:3.15.3"),
         ("cpe:2.3:o:juniper:junos:19.1:r1-s4:*:*:*:*:*:*", "usi:-:-:-:junos:19.1-r1-s4"),
         ("cpe:2.3:a:microsoft:.net_framework:4.8:-:*:*:*:*:*:*", "usi:-:-:-:dotnet_framework:4.8"),

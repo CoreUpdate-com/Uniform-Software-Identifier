@@ -597,10 +597,11 @@ def _link_names(db: sqlite3.Connection, log, today: str = "") -> None:
 
 
 def _ledger_move(db: sqlite3.Connection, vendor: str, product: str, target: str, today: str, note: str, log) -> None:
-    """A reviewed decision moved the NVD pair vendor:product (any part) to the product target: record it in the ledger."""
-    keys = [ledger.cpe_key(part, vendor, product) for part in ("a", "o", "h")]
+    """A reviewed decision moved the NVD pair vendor:product (application or system) to the product target: record it in the ledger.
+    A device keeps its model form."""
+    keys = [ledger.cpe_key(part, vendor, product) for part in ("a", "o")]
     changed = {key: ((namespace or None, slug), (None, target), note)
-               for key, namespace, slug in db.execute("SELECT key, namespace, slug FROM name_ledger WHERE kind = 'cpe' AND key IN (?, ?, ?)", keys)
+               for key, namespace, slug in db.execute("SELECT key, namespace, slug FROM name_ledger WHERE kind = 'cpe' AND key IN (?, ?)", keys)
                if (namespace or None, slug) != (None, target)}
     if changed:
         ledger.write(db, "cpe", {}, changed, today, log)

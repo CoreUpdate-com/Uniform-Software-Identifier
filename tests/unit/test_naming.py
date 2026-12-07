@@ -73,7 +73,7 @@ def test_no_plain_name_without_a_clear_owner():
 
 def test_reviewed_decisions_and_hardware():
     assert (slug("cisco", "ios", "o"), slug("apple", "iphone_os", "o")) == ("cisco_ios", "ios")
-    assert NAMES[("h", "tp-link", "archer_c7")][:2] == (None, "tp-link_archer_c7")
+    assert NAMES[("h", "tp-link", "archer_c7")][:2] == ("tp-link_archer_c7", "hardware")
     assert NAMES[("o", "tp-link", "archer_c7_firmware")][:2] == ("tp-link_archer_c7", "firmware")
 
 
