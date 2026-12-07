@@ -25,6 +25,8 @@ from . import naming
 _TOKEN_RE = re.compile(r"[a-z0-9+#]+(?:\.[a-z0-9+#]+)*")
 _CHUNK_RE = re.compile(r"(\d+)")
 _PEP503_RE = re.compile(r"[-_.]+")
+_PARENS_RE = re.compile(r"\([^)]*\)")
+_TYPED_VERSION_RE = re.compile(r"^v?\d+(?:\.\d+)+[0-9A-Za-z_.+-]*$")
 DISTRO = ("deb", "rpm", "apk")
 REGISTRY = {"pypi": "PyPI", "npm": "npm", "gem": "RubyGems", "cargo": "crates.io", "golang": "Go modules"}
 LIVE_TTL = 24 * 3600
@@ -257,13 +259,34 @@ def suggest(db: sqlite3.Connection, query: str, limit: int = 20, registry=None) 
     direct = _direct(db, query, registry)
     if direct is not None:
         return direct
-    out: dict[str, dict] = {}
-    _products(db, query, _TOKEN_RE.findall(query.lower()), out)
-    _packages(db, query, out)
+    out = _words(db, query)
+    if not out and (_PARENS_RE.search(query) or any(_TYPED_VERSION_RE.match(word) for word in query.split())):
+        # A name as Windows shows it, "7-Zip 26.03 (x64)": without what is in parentheses,
+        # then without its last words, one at a time, until something is found. Only for what
+        # looks like a name and a version: "no such thing" must not end as "no". The last
+        # version among the words taken off is kept for the answers.
+        words = _PARENS_RE.sub(" ", query).split()
+        dropped: list[str] = []
+        if words and " ".join(words) != query:
+            out = _words(db, " ".join(words))
+        while not out and len(words) > 1:
+            dropped.insert(0, words.pop())
+            out = _words(db, " ".join(words))
+        version = next((word for word in reversed(dropped) if _TYPED_VERSION_RE.match(word)), None)
+        if version:
+            for item in out.values():
+                item["version"] = version
     items = sorted(out.values(), key=lambda item: item["_score"])[:limit]
     for item in items:
         del item["_score"]
     return items
+
+
+def _words(db: sqlite3.Connection, query: str) -> dict[str, dict]:
+    out: dict[str, dict] = {}
+    _products(db, query, _TOKEN_RE.findall(query.lower()), out)
+    _packages(db, query, out)
+    return out
 
 
 def _live(db: sqlite3.Connection, type_: str, namespace: str, name: str) -> list[str] | None:

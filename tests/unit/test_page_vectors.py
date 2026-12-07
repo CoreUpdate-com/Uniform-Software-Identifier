@@ -29,7 +29,8 @@ def dictionary(tmp_path_factory):
     db.executemany("INSERT INTO product (slug, namespace, class, label, vendor, cpe_product, names) VALUES (?, '', ?, ?, ?, ?, ?)", [
         ("firefox", "a", "mozilla firefox", "mozilla", "firefox", 3), ("firefox_esr", "a", "mozilla firefox esr", "mozilla", "firefox_esr", 1),
         ("curl", "a", "haxx curl", "haxx", "curl", 1), ("ios", "o", "cisco ios", "cisco", "ios", 1),
-        ("dell_latitude_7440", "h", "dell latitude 7440", "dell", "latitude_7440", 1)])
+        ("dell_latitude_7440", "h", "dell latitude 7440", "dell", "latitude_7440", 1),
+        ("7-zip", "a", "7-zip 7-zip", "7-zip", "7-zip", 2), ("advanced_ip_scanner", "a", "famatech advanced ip scanner", "famatech", "advanced_ip_scanner", 1)])
     db.execute("INSERT INTO product (slug, namespace, class, label, vendor, cpe_product, names) "
                "VALUES ('firmware', 'dell_latitude_7440', 'o', 'dell latitude 7440 firmware', 'dell', 'latitude_7440_firmware', 2)")
     # "a:cisco:ios" and "o:cisco:ios": two products under one vendor:product.

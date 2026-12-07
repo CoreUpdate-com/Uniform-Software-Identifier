@@ -661,6 +661,130 @@
      "usi:-:-:-:dell_latitude_7440"
     ]
    }
+  },
+  {
+   "input": "7-Zip 26.03 (x64)",
+   "expect": {
+    "base": "usi:-:-:-:7-zip",
+    "version": "26.03",
+    "how": null
+   }
+  },
+  {
+   "input": "7-Zip",
+   "expect": {
+    "base": "usi:-:-:-:7-zip",
+    "version": null,
+    "how": null
+   }
+  },
+  {
+   "input": "Advanced IP Scanner 2.5.1",
+   "expect": {
+    "base": "usi:-:-:-:advanced_ip_scanner",
+    "version": "2.5.1",
+    "how": null
+   }
+  },
+  {
+   "input": "Advanced IP Scanner",
+   "expect": {
+    "base": "usi:-:-:-:advanced_ip_scanner",
+    "version": null,
+    "how": null
+   }
+  },
+  {
+   "input": "Mozilla Firefox (x64 fr)",
+   "expect": {
+    "base": "usi:-:-:-:firefox",
+    "version": null,
+    "how": null
+   }
+  },
+  {
+   "input": "Mozilla Firefox 140.0 (x64 fr)",
+   "expect": {
+    "base": "usi:-:-:-:firefox",
+    "version": "140.0",
+    "how": null
+   }
+  },
+  {
+   "input": "firefox esr 115.2.0",
+   "expect": {
+    "base": "usi:-:-:-:firefox_esr",
+    "version": "115.2.0",
+    "how": null
+   }
+  },
+  {
+   "input": "curl 8.5.0",
+   "expect": {
+    "base": "usi:-:-:-:curl",
+    "version": "8.5.0",
+    "how": null
+   }
+  },
+  {
+   "input": "nothing like this 1.0",
+   "expect": {
+    "base": null,
+    "version": null,
+    "how": null
+   }
+  },
+  {
+   "input": "Advanced IP Scanner 2.5.1 beta",
+   "expect": {
+    "base": "usi:-:-:-:advanced_ip_scanner",
+    "version": "2.5.1",
+    "how": null
+   }
+  },
+  {
+   "input": "7-Zip 26.03 (x64)",
+   "top": 5,
+   "expect": {
+    "bases": [
+     "usi:-:-:-:7-zip"
+    ]
+   }
+  },
+  {
+   "input": "Mozilla Firefox 140.0 (x64 fr)",
+   "top": 5,
+   "expect": {
+    "bases": [
+     "usi:-:-:-:firefox",
+     "usi:-:-:-:firefox_esr"
+    ]
+   }
+  },
+  {
+   "input": "no such thing at all",
+   "top": 5,
+   "expect": {
+    "bases": []
+   }
+  },
+  {
+   "input": "Mozilla Firefox (x64 fr) - 140.0",
+   "top": 5,
+   "expect": {
+    "bases": [
+     "usi:-:-:-:firefox",
+     "usi:-:-:-:firefox_esr"
+    ]
+   }
+  },
+  {
+   "input": "Mozilla Firefox (x64 fr) - 140.0",
+   "expect": {
+    "base": "usi:-:-:-:firefox",
+    "version": "140.0",
+    "how": null
+   }
   }
  ]
 }

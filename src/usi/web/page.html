@@ -31,6 +31,9 @@
   .lang { display:flex; border:1px solid var(--line); border-radius:6px; overflow:hidden; }
   .lang button { border:0; background:transparent; color:var(--soft); padding:5px 10px; font:500 13px var(--sans); cursor:pointer; }
   .lang button[aria-pressed="true"] { background:var(--accent); color:var(--panel); }
+  .gh { display:flex; align-items:center; color:var(--soft); }
+  .gh:hover { color:var(--ink); }
+  .gh svg { width:22px; height:22px; fill:currentColor; }
   /* A section reached from the menu stops below the sticky bar, whose height is measured by the script. */
   main section { padding-block:34px; border-bottom:1px solid var(--line); scroll-margin-top:calc(var(--bar, 56px) + env(safe-area-inset-top, 0px)); }
   h1 { font:600 clamp(24px, 4vw, 34px)/1.15 var(--sans); margin:0 0 8px; text-wrap:balance; }
@@ -122,6 +125,9 @@
   <div class="lang" role="group" aria-label="Language">
     <button type="button" id="lang-en" data-lang="en">EN</button><button type="button" id="lang-fr" data-lang="fr">FR</button>
   </div>
+  <a class="gh" href="https://github.com/CoreUpdate-com/Uniform-Software-Identifier" aria-label="GitHub" title="GitHub">
+    <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+  </a>
 </div></header>
 
 <main>
@@ -798,8 +804,20 @@ const S = (() => {
       if (!query) return [];
       const d = await direct(query);
       if (d) return d;
-      const out = new Map();
-      await Promise.all([products(query, out), packages(query, out)]);
+      const find = async text => { const out = new Map(); await Promise.all([products(text, out), packages(text, out)]); return out; };
+      let out = await find(query);
+      const versionLike = w => /^v?\d+(?:\.\d+)+[0-9A-Za-z_.+-]*$/.test(w);
+      if (!out.size && (/\([^)]*\)/.test(query) || query.split(" ").some(versionLike))) {
+        // A name as Windows shows it, "7-Zip 26.03 (x64)": without what is in parentheses,
+        // then without its last words, one at a time, until something is found. Only for what
+        // looks like a name and a version: "no such thing" must not end as "no". The last
+        // version among the words taken off is kept for the answers.
+        const words = query.replace(/\([^)]*\)/g, " ").split(/\s+/).filter(Boolean), dropped = [];
+        if (words.length && words.join(" ") !== query) out = await find(words.join(" "));
+        while (!out.size && words.length > 1) { dropped.unshift(words.pop()); out = await find(words.join(" ")); }
+        const version = [...dropped].reverse().find(versionLike) || null;
+        if (version) for (const it of out.values()) it.version = version;
+      }
       return [...out.values()].sort((a, b) => cmp(a._score, b._score)).slice(0, 20);
     },
     async versions(it) {

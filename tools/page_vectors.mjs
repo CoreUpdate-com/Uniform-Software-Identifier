@@ -40,7 +40,7 @@ for (const v of vectors.cases) {
     const items = await S.search(v.input);
     if (v.top) { out.push({ bases: items.slice(0, v.top).map(it => it.base) }); continue; }
     const first = items[0] || {};
-    out.push(first.error ? { error: true } : { base: first.base, version: first.version, how: first.how });
+    out.push(first.error ? { error: true } : { base: first.base ?? null, version: first.version ?? null, how: first.how ?? null });
   }
 }
 process.stdout.write(JSON.stringify(out));
