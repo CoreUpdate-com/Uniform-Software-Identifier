@@ -117,6 +117,15 @@ jobs:
           if [ "$free" -lt 4000000000 ]; then echo "::error::less than 4 GB free on the runner after the run"; exit 1; fi
       - name: Site deployed
         run: test "${{ steps.size.outputs.ok }}" = "true"
+      # Last, and only when everything above succeeded: tells an external monitor the run
+      # went well. No signal for 48 h (schedule disabled, runs failing, Actions down) alerts.
+      # The URL is a repository secret, never written in the repository.
+      - name: Heartbeat
+        env:
+          HEARTBEAT_URL: ${{ secrets.HEARTBEAT_URL }}
+        run: |
+          if [ -z "$HEARTBEAT_URL" ]; then echo "no HEARTBEAT_URL secret: skipped"; exit 0; fi
+          curl -fsS --retry 3 -o /dev/null "$HEARTBEAT_URL" || echo "::warning::heartbeat not delivered"
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
