@@ -9,7 +9,7 @@ cpe:
   "arubanetworks:instant": "instant"
   "barco:transform_n": "barco_transform_n"
   "beckhoff:twincat": "twincat"
-  "bluecoat:proxysg": "bluecoat_proxysg.2"
+  "bluecoat:proxysg": "bluecoat_proxysg"
   "bluecoat:proxysgos": "proxysgos"
   "cisco:adaptive_security_appliance": "adaptive_security_appliance_software"
   "cisco:aironet_access_point_software": "cisco_aironet_access_point_software"
@@ -133,8 +133,8 @@ cpe:
   "businessobjects:business_intelligence": "businessobjects_business_intelligence"
   "3s-software:codesys_web_server": "codesys_web_server"
   "codesys:web_server": "codesys_web_server"
-  "commscope:arris_tg1682g": "commscope_arris_tg1682g.2"
-  "arris:tg1682g": "commscope_arris_tg1682g.2"
+  "commscope:arris_tg1682g": "commscope_arris_tg1682g"
+  "arris:tg1682g": "commscope_arris_tg1682g"
   "comodo:comodo_internet_security": "comodo_internet_security"
   "comodo:internet_security": "comodo_internet_security"
   "connectwise:automate": "connectwise_automate"
@@ -246,8 +246,8 @@ cpe:
   "samsung:samsung_gallery": "samsung_gallery"
   "sophos:sophos_anti-virus": "sophos_anti-virus"
   "sophos:anti-virus": "sophos_anti-virus"
-  "sophos:unified_threat_management": "sophos_unified_threat_management.2"
-  "sophos:united_threat_management": "sophos_unified_threat_management.2"
+  "sophos:unified_threat_management": "sophos_unified_threat_management"
+  "sophos:united_threat_management": "sophos_unified_threat_management"
   "suse:cloud": "suse_cloud"
   "novell:suse_cloud": "suse_cloud"
   "suse:suse_linux": "suse_linux"
@@ -292,6 +292,20 @@ cpe:
   "huge-it:slider": "huge-it_slider_for_joomla"  # Joomla extension, apart from the WordPress slider of the same publisher.
   "kaspersky:kaspersky_anti-virus": "kaspersky_anti-virus_for_sendmail"  # NVD titles: Anti-Virus for Sendmail.
   "kaspersky:anti-virus": "kaspersky_anti-virus"
+  # A device held the plain name and the program of the same vendor:product a numbered one. Devices now
+  # live under their model (usi:-:<model>:-:hardware); the program takes the plain name. The old plain
+  # identifier named the device: it names the program from December 2026 (decided before the announcement).
+  "cisco:secure_email_gateway": "cisco_secure_email_gateway"
+  "citrix:gateway": "citrix_gateway"
+  "enphase:envoy": "enphase_envoy"
+  "hp:poly_ccx_400": "hp_poly_ccx_400"
+  "hp:poly_ccx_600": "hp_poly_ccx_600"
+  "kkmcn:itrackeasy": "kkmcn_itrackeasy"
+  "nvidia:tesla": "nvidia_tesla"
+  "samsung:charm": "samsung_charm"
+  "sophos:firewall": "sophos_firewall"
+  "veeam:one": "veeam_one"
+  "westerndigital:my_cloud_home": "westerndigital_my_cloud_home"
 
 # R5: NVD put the product in the vendor field and the version in the product field
 # ("siteminder_federation:12.0"). The pair takes the product name; the product field is the version.

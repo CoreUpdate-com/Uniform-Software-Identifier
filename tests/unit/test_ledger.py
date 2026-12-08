@@ -288,27 +288,32 @@ def test_the_firmware_of_a_model_takes_the_model_form_and_its_plain_name_is_reti
 
 
 def test_a_device_takes_the_model_form_and_gives_up_its_plain_name(tmp_path):
-    """Before December 2026 a device had a plain name ("h:veeam:one" held veeam_one, the software veeam_one.2)."""
+    """Before December 2026 a device had a plain name ("h:acme:box" held acme_box, the program acme_box.2)."""
     db_path = tmp_path / "usi.sqlite"
     db = store.connect(db_path)
-    ledger.write(db, "cpe", {"h:veeam:one": (None, "veeam_one"), "a:veeam:one": (None, "veeam_one.2")}, {}, "2026-12-01")
+    ledger.write(db, "cpe", {"h:acme:box": (None, "acme_box"), "a:acme:box": (None, "acme_box.2"),
+                             "h:veeam:one": (None, "veeam_one"), "a:veeam:one": (None, "veeam_one.2")}, {}, "2026-12-01")
     db.commit()
     db.close()
-    feed = [("cpe:2.3:h:veeam:one:-:*:*:*:*:*:*:*", "Veeam ONE appliance"), _cpe("veeam", "one", "12.0"), _cpe("other", "tool", "1.0")]
+    feed = [("cpe:2.3:h:acme:box:-:*:*:*:*:*:*:*", "Acme Box"), _cpe("acme", "box", "1.0"),
+            ("cpe:2.3:h:veeam:one:-:*:*:*:*:*:*:*", "Veeam ONE appliance"), _cpe("veeam", "one", "12.0"), _cpe("other", "tool", "1.0")]
     build.sync(db_path, tmp_path / "cache", only=("nvd",), nvd_file=_feed(tmp_path / "d1.tar.gz", feed), log=lambda *_: None)
     db = store.connect(db_path)
     names = ledger.load(db, "cpe")
-    assert names["h:veeam:one"] == ("veeam_one", "hardware")
-    # The software keeps its name: moving it is a reviewed decision, not this rule.
-    assert names["a:veeam:one"] == (None, "veeam_one.2")
-    assert ledger.retired(db) == {"veeam_one"} and ledger.redirects(db) == {}
-    assert db.execute("SELECT usi FROM cpe WHERE part = 'h'").fetchone()[0] == "usi:-:veeam_one:-:hardware"
+    assert names["h:acme:box"] == ("acme_box", "hardware")
+    # Without a decision the program keeps its name, and the device's plain name is retired.
+    assert names["a:acme:box"] == (None, "acme_box.2")
+    assert "acme_box" in ledger.retired(db) and "acme_box" not in ledger.redirects(db)
+    # With a decision (registry/products/review.yaml) the program takes the plain name in the same run.
+    assert names["h:veeam:one"] == ("veeam_one", "hardware") and names["a:veeam:one"] == (None, "veeam_one")
+    assert "veeam_one" not in ledger.retired(db) and ledger.redirects(db)["veeam_one.2"] == "veeam_one"
+    assert dict(db.execute("SELECT product, usi FROM cpe WHERE part = 'h'"))["box"] == "usi:-:acme_box:-:hardware"
     db.close()
     # The retired name is never given again by the rules.
-    build.sync(db_path, tmp_path / "cache", only=("nvd",), nvd_file=_feed(tmp_path / "d2.tar.gz", feed + [_cpe("zz", "veeam_one", "1.0")]),
+    build.sync(db_path, tmp_path / "cache", only=("nvd",), nvd_file=_feed(tmp_path / "d2.tar.gz", feed + [_cpe("zz", "acme_box", "1.0")]),
                log=lambda *_: None)
     db = store.connect(db_path)
-    assert ledger.load(db, "cpe")["a:zz:veeam_one"] == (None, "zz_veeam_one")
+    assert ledger.load(db, "cpe")["a:zz:acme_box"] == (None, "zz_acme_box")
     db.close()
 
 
