@@ -515,6 +515,19 @@ def _link_names(db: sqlite3.Connection, log, today: str = "") -> None:
     held = ledger.load(db, "winget")
     moved = ledger.redirects(db)
     gone = ledger.retired(db)
+    # A package linked to a device or a firmware held its plain name (before December 2026 devices had plain
+    # names). The device moved under its model: the package is linked again, and the name is never given again.
+    models = {namespace for (namespace,) in db.execute("SELECT DISTINCT namespace FROM name_ledger WHERE kind = 'cpe' AND namespace <> ''")}
+    stale = {key for key, (namespace, slug) in held.items() if namespace is None and (slug in gone or slug in models)}
+    for key in sorted(stale):
+        name = held.pop(key)[1]
+        db.execute("DELETE FROM name_ledger WHERE kind = 'winget' AND key = ?", (key,))
+        if not ledger.held(db, name):
+            db.execute("INSERT OR IGNORE INTO name_ledger (kind, key, namespace, slug, first_seen, changed) VALUES ('retired', ?, '', ?, ?, NULL)",
+                       (name, name, today or datetime.date.today().isoformat()))
+        gone.add(name)
+    if stale:
+        log(f"  winget: {len(stale)} packages linked to a device or a retired name are linked again")
     new_entries: dict[str, tuple] = {}
     changes: dict[str, tuple] = {}
     by_vendor_product: dict[str, set[str]] = {}

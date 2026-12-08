@@ -9,4 +9,9 @@
 #
 # A reviewed name is never renamed.
 
-renamed: []
+renamed:
+  - {from: "docker_desktop.2", to: "docker_desktop", date: 2026-12-08, note: "its NVD product took the plain name in the names review; the winget package stayed on the old one"}
+  - {from: "gitlab_runner.2", to: "gitlab_runner", date: 2026-12-08, note: "its NVD product took the plain name in the names review; the winget package stayed on the old one"}
+  - {from: "mit_kerberos.2", to: "mit_kerberos", date: 2026-12-08, note: "its NVD product took the plain name in the names review; the winget package stayed on the old one"}
+  - {from: "puppet_bolt.2", to: "puppet_bolt", date: 2026-12-08, note: "its NVD product took the plain name in the names review; the winget package stayed on the old one"}
+  - {from: "google_calendar.2", to: "google_calendar", date: 2026-12-08, note: "its NVD product took the plain name in the names review; the winget package stayed on the old one"}

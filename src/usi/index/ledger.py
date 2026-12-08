@@ -137,18 +137,28 @@ def write(db: sqlite3.Connection, kind: str, new: dict[str, tuple], changed: dic
         if old[0] is None and new_[0] is None:
             targets[old[1]].add(new_[1])
             notes[old[1]] = basis
+    # Winget packages linked to an NVD product follow it: they never hold its old name in place.
+    followers = ("winget",) if kind == "cpe" else ()
     # A plain name that became a model's firmware or device: no redirect can say that; the name is retired.
     for old in sorted({old[1] for old, new_, _ in changed.values() if old[0] is None and new_[0] is not None}):
-        if not db.execute("SELECT 1 FROM name_ledger WHERE slug = ? AND namespace = '' AND kind <> 'retired' LIMIT 1", (old,)).fetchone():
+        if not held(db, old, followers):
             db.execute("INSERT OR IGNORE INTO name_ledger (kind, key, namespace, slug, first_seen, changed) VALUES ('retired', ?, '', ?, ?, NULL)",
                        (old, old, today))
-    return retire(db, targets, notes, today, log)
+    return retire(db, targets, notes, today, log, followers)
 
 
-def retire(db: sqlite3.Connection, targets: dict[str, set[str]], notes: dict[str, str], today: str, log=print) -> int:
+def held(db: sqlite3.Connection, name: str, followers: tuple[str, ...] = ()) -> bool:
+    """A key other than a follower still leads to the plain name."""
+    skip = ("retired",) + followers
+    return bool(db.execute(f"SELECT 1 FROM name_ledger WHERE slug = ? AND namespace = '' AND kind NOT IN ({','.join('?' * len(skip))}) LIMIT 1",
+                           (name, *skip)).fetchone())
+
+
+def retire(db: sqlite3.Connection, targets: dict[str, set[str]], notes: dict[str, str], today: str, log=print,
+           followers: tuple[str, ...] = ()) -> int:
     made = 0
     for old, found in sorted(targets.items()):
-        if db.execute("SELECT 1 FROM name_ledger WHERE slug = ? AND namespace = '' AND kind <> 'retired' LIMIT 1", (old,)).fetchone():
+        if held(db, old, followers):
             continue  # other keys still lead to the old name: it stays a product
         if len(found) != 1:
             log(f"  names: {old!r} now leads to several products ({', '.join(sorted(found))}): no redirect")

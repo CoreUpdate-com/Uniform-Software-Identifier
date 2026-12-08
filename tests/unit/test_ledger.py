@@ -74,6 +74,12 @@ def _feed(path, names):
     return path
 
 
+def _redirects(db):
+    """Redirects made by the run, without the reviewed renames of registry/products/renamed.yaml (always applied)."""
+    reviewed = {entry["from"] for entry in build.renamed()}
+    return {old: new for old, new in ledger.redirects(db).items() if old not in reviewed}
+
+
 def _cpe(vendor, product, version):
     return (f"cpe:2.3:a:{vendor}:{product}:{version}:*:*:*:*:*:*:*", f"{vendor} {product} {version}")
 
@@ -268,7 +274,7 @@ def test_the_firmware_of_a_model_takes_the_model_form_and_its_plain_name_is_reti
     assert names["o:dell:x_firmware"] == ("dell_x", "firmware")
     # Absent from today's feed: kept as it was.
     assert names["o:abb:zld_firmware"] == (None, "zld")
-    assert ledger.retired(db) == {"fw_firmware"} and ledger.redirects(db) == {}
+    assert ledger.retired(db) == {"fw_firmware"} and _redirects(db) == {}
     assert dict(db.execute("SELECT name, usi FROM cpe WHERE vendor = 'abb'")) == {
         "cpe:2.3:o:abb:fw_firmware:1.0:*:*:*:*:*:*:*": "usi:-:abb_fw:-:firmware:1.0"}
     db.close()
@@ -336,8 +342,25 @@ def test_the_names_review_applies_with_redirects(tmp_path):
     assert names["a:google:calendar"] == (None, "google_calendar")
     assert names["a:docker:desktop"] == names["a:docker:docker_desktop"] == (None, "docker_desktop")
     # Old names lead to the new ones; a name another product took is not a redirect.
-    assert ledger.redirects(db) == {"google_calendar.2": "google_calendar", "docker_desktop.2": "docker_desktop"}
+    assert {"google_calendar.2": "google_calendar", "docker_desktop.2": "docker_desktop"}.items() <= ledger.redirects(db).items()
     usi = dict(db.execute("SELECT vendor || ':' || product, usi FROM cpe"))
     assert usi["siteminder_federation:12.0"] == "usi:-:-:-:siteminder_federation:12.0"
     assert usi["cisco:rv082_dual_wan_vpn_router_firmware"] == "usi:-:cisco_rv082_dual_wan_vpn_router:-:firmware:4.0"
+    db.close()
+
+
+def test_winget_packages_follow_their_nvd_product_and_leave_device_names(tmp_path):
+    """A package on the name of an NVD product follows it; a package linked to a device is linked again."""
+    db = store.connect(tmp_path / "usi.sqlite")
+    ledger.write(db, "cpe", {"a:acme:tool": (None, "acme_tool.2"), "h:acme:q8": ("acme_q8", "hardware")}, {}, "2026-12-01")
+    ledger.write(db, "winget", {"Acme.Tool": (None, "acme_tool.2"), "Other.Q8": (None, "acme_q8")}, {}, "2026-12-01")
+    # A reviewed decision moves the NVD product: the package does not keep its old name in place.
+    ledger.write(db, "cpe", {}, {"a:acme:tool": ((None, "acme_tool.2"), (None, "acme_tool"), "reviewed decision")}, "2026-12-08")
+    assert ledger.redirects(db) == {"acme_tool.2": "acme_tool"}
+    build._follow_redirects(db, "winget")
+    assert ledger.load(db, "winget")["Acme.Tool"] == (None, "acme_tool")
+    db.execute("INSERT INTO winget (package_id, version, name, first_seen, last_seen) VALUES ('Other.Q8', '1.0', 'Other Q8', '2026-12-08', '2026-12-08')")
+    build._link_names(db, lambda *_: None, "2026-12-08")
+    assert ledger.load(db, "winget")["Other.Q8"] == (None, "other_q8")
+    assert "acme_q8" in ledger.retired(db)
     db.close()
