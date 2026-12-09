@@ -503,6 +503,11 @@ def winget_channel(package_id: str) -> str | None:
     return None
 
 
+def weak_name(slug: str) -> bool:
+    """A name that says nothing: none, no Latin letter, or at most two characters."""
+    return slug == "unnamed" or not re.search(r"[a-z]", slug) or len(naming.compact(slug)) <= 2
+
+
 def _link_names(db: sqlite3.Connection, log, today: str = "") -> None:
     """Link winget packages and display names to product names.
 
@@ -516,18 +521,11 @@ def _link_names(db: sqlite3.Connection, log, today: str = "") -> None:
     moved = ledger.redirects(db)
     gone = ledger.retired(db)
     # A package linked to a device or a firmware held its plain name (before December 2026 devices had plain
-    # names). The device moved under its model: the package is linked again, and the name is never given again.
+    # names), and a package whose display name has no Latin letters got a name without meaning ("unnamed",
+    # "360" for seven programs of one publisher). Such a package is linked again, without a redirect: the old
+    # name led to several things or to a device. A name nobody holds any more is never given again.
     models = {namespace for (namespace,) in db.execute("SELECT DISTINCT namespace FROM name_ledger WHERE kind = 'cpe' AND namespace <> ''")}
-    stale = {key for key, (namespace, slug) in held.items() if namespace is None and (slug in gone or slug in models)}
-    for key in sorted(stale):
-        name = held.pop(key)[1]
-        db.execute("DELETE FROM name_ledger WHERE kind = 'winget' AND key = ?", (key,))
-        if not ledger.held(db, name):
-            db.execute("INSERT OR IGNORE INTO name_ledger (kind, key, namespace, slug, first_seen, changed) VALUES ('retired', ?, '', ?, ?, NULL)",
-                       (name, name, today or datetime.date.today().isoformat()))
-        gone.add(name)
-    if stale:
-        log(f"  winget: {len(stale)} packages linked to a device or a retired name are linked again")
+    relinked: dict[str, tuple[str, str]] = {}
     new_entries: dict[str, tuple] = {}
     changes: dict[str, tuple] = {}
     by_vendor_product: dict[str, set[str]] = {}
@@ -550,6 +548,13 @@ def _link_names(db: sqlite3.Connection, log, today: str = "") -> None:
     for package_id, display in db.execute("SELECT package_id, max(name) FROM winget GROUP BY package_id ORDER BY length(package_id), package_id"):
         key = windows.analyze(display, "").key or display.lower()
         publisher, _, package = package_id.partition(".")
+        last = package_id.rsplit(".", 1)[-1]
+        # A display name without Latin letters, or reduced to two characters, names nothing: the last part of
+        # the package identifier does ("360.360SE" -> 360se, "360.NamiAI" -> namiai), unless it says the same.
+        if weak_name(slugify(key)) and not weak_name(slugify(last)) and naming.compact(last) != naming.compact(key):
+            key = last
+        elif slugify(key) == "unnamed" or not re.search(r"[a-z]", slugify(key)):
+            key = last
         k_name, k_full, k_package = naming.compact(key), naming.compact(publisher + package), naming.compact(package)
         slug, basis = None, ""
         parts = package_id.split(".")
@@ -575,7 +580,7 @@ def _link_names(db: sqlite3.Connection, log, today: str = "") -> None:
                 slug = next(f"{slug}.{n}" for n in range(2, 10**6) if f"{slug}.{n}" not in gone)
             if slug in slugs:
                 basis = "same name as an existing product"
-            elif not naming.compact(slug):
+            elif not naming.compact(slug) or slug == "unnamed":  # never a name that names nothing
                 continue
             else:
                 basis = "new product named after the winget package"
@@ -590,7 +595,10 @@ def _link_names(db: sqlite3.Connection, log, today: str = "") -> None:
             new_entries[package_id] = (None, slug)
         else:
             kept = ledger.resolve(known[1], moved)
-            if kept != slug and "branch named in the identifier" not in basis:
+            if kept != slug and (kept in gone or kept in models or (weak_name(kept) and not weak_name(slug))):
+                relinked[package_id] = (kept, slug)
+                basis += ", linked again (its name named a device, or nothing)"
+            elif kept != slug and "branch named in the identifier" not in basis:
                 slug, basis = kept, "name kept from an earlier day"
             elif kept != slug:
                 changes[package_id] = ((None, kept), (None, slug), "reviewed decision: branch named in the identifier")
@@ -607,6 +615,13 @@ def _link_names(db: sqlite3.Connection, log, today: str = "") -> None:
         links.append((package_id, slug, basis))
         names.setdefault(k_name, set()).add(slug)
     db.executemany("INSERT OR IGNORE INTO product (slug, namespace, class, label, vendor, cpe_product, names) VALUES (?, ?, ?, ?, ?, ?, ?)", list(created.values()))
+    day = today or datetime.date.today().isoformat()
+    db.executemany("UPDATE name_ledger SET slug = ?, changed = ? WHERE kind = 'winget' AND key = ?", [(new, day, key) for key, (_, new) in relinked.items()])
+    for old in sorted({old for old, _ in relinked.values()}):
+        if not ledger.held(db, old):
+            db.execute("INSERT OR IGNORE INTO name_ledger (kind, key, namespace, slug, first_seen, changed) VALUES ('retired', ?, '', ?, ?, NULL)", (old, old, day))
+    if relinked:
+        log(f"  winget: {len(relinked)} packages linked again (their name named a device, or nothing)")
     existing = {slug for (slug,) in db.execute("SELECT DISTINCT slug FROM name_ledger WHERE namespace = '' AND kind <> 'retired'")}
     made = ledger.write(db, "winget", new_entries, changes, today or datetime.date.today().isoformat(), log)
     _record_names(db, today or datetime.date.today().isoformat(), "winget",

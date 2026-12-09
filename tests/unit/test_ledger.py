@@ -364,3 +364,20 @@ def test_winget_packages_follow_their_nvd_product_and_leave_device_names(tmp_pat
     assert ledger.load(db, "winget")["Other.Q8"] == (None, "other_q8")
     assert "acme_q8" in ledger.retired(db)
     db.close()
+
+
+def test_winget_packages_without_a_latin_name_take_their_identifier(tmp_path):
+    """Display names in another script gave "360" or "unnamed" to unrelated programs: each takes its identifier."""
+    db = store.connect(tmp_path / "usi.sqlite")
+    ledger.write(db, "winget", {"360.360SE": (None, "360"), "360.360CleanMaster": (None, "360"), "Sharkdp.fd": (None, "fd")}, {}, "2026-12-01")
+    for package_id, display in (("360.360SE", "360安全浏览器"), ("360.360CleanMaster", "360清理大师"), ("Sharkdp.fd", "fd"),
+                                ("Alibaba.Qianwen", "通义千问"), ("360.NamiAI", "纳米AI")):
+        db.execute("INSERT INTO winget (package_id, version, name, first_seen, last_seen) VALUES (?, '1.0', ?, '2026-12-09', '2026-12-09')",
+                   (package_id, display))
+    build._link_names(db, lambda *_: None, "2026-12-09")
+    names = {key: slug for key, (_, slug) in ledger.load(db, "winget").items()}
+    assert names == {"360.360SE": "360se", "360.360CleanMaster": "360cleanmaster", "Sharkdp.fd": "fd", "Alibaba.Qianwen": "qianwen",
+                     "360.NamiAI": "namiai"}
+    # "360" named seven things: no redirect, and it is never given again.
+    assert "360" in ledger.retired(db) and "360" not in ledger.redirects(db)
+    db.close()

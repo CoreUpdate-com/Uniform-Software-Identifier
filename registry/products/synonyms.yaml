@@ -96,3 +96,11 @@ synonyms:
     also: [SAP HANA, HANA Database]
     cpe: ["sap:hana_database", "sap:hana_db"]
     note: "The SAP HANA database."
+  - product: forticlient
+    also: [FortiClient VPN, FortiClient VPN Only, Fortinet FortiClient]
+    cpe: ["fortinet:forticlient_virtual_private_network"]
+    note: "FortiClient VPN is the free edition of FortiClient; Fortinet publishes one set of advisories for both."
+  - product: forticlient_ssl_vpn
+    also: [FortiClient SSL VPN client]
+    cpe: ["fortinet:forticlient_sslvpn_client"]
+    note: "The former standalone SSL VPN client (Linux, versions 4.x), not FortiClient VPN."
