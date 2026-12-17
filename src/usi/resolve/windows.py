@@ -30,7 +30,7 @@ _INVISIBLE_RE = re.compile("[­​-‏‪-‮⁠-⁤﻿]")
 _CONTROL_RE = re.compile("[\x00-\x1f\x7f-\x9f]")
 _MARKS_RE = re.compile(r"\((?:R|TM|C)\)|[®™©]", re.I)
 
-_PLACEHOLDER_RE = re.compile(r"\$\{\{|\{[a-z_]+\}|%[A-Z][A-Z_]+%|![A-Z]{4,}!")
+_PLACEHOLDER_RE = re.compile(r"\$\{\{|\{[a-z_]+\}|%[A-Z][A-Z_]+%|![A-Z]{4,}!|^<[A-Za-z ]+>$")
 _KB_BARE_RE = re.compile(r"^KB\d{6,8}$", re.I)
 _KB_IN_NAME_RE = re.compile(r"\((?:KB|Ko)\d{6,8}\)", re.I)
 _DRIVER_RE = re.compile(
@@ -160,6 +160,9 @@ def analyze(raw_name: str, raw_version: str = "") -> Analysis:
     result = Analysis(cls, name, flags=flags)
     if cls == CLASS_APPX:
         result.key = name
+        return result
+    if cls == CLASS_COMPONENT:  # "platform.sdk.java-4.0-core-32": the component, without version, language and architecture
+        result.key = _SAP_COMPONENT_RE.sub("", name).lower()
         return result
     if cls != CLASS_APPLICATION:
         return result

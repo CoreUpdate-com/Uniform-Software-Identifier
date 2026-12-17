@@ -1,0 +1,108 @@
+# Built-in applications: the applications and helpers a system ships with. They are
+# components of the system: an inventory names them with the system's identifier and
+# version (Siri on macOS 15.5 is usi:-:-:-:macos:15.5), because the system's
+# advisories cover them and they are updated with it. Reviewed decisions, public
+# facts only: the names the publisher gives them, in English and in the languages
+# inventories report them in.
+#
+# Not listed on purpose: applications with advisories and updates of their own
+# (Safari, Xcode, Pages, Numbers, Keynote, iMovie, GarageBand on macOS).
+# Safari is listed for iOS, where it is updated with the system.
+#
+#   system   the os_family of the inventory: macos, ios
+#   product  the product name of the system
+#   names    the names, matched without case, spaces or punctuation
+
+systems:
+  - system: macos
+    product: macos
+    names:
+      # Applications, in English and French.
+      [About This Mac, À propos de ce Mac, Activity Monitor, Moniteur d’activité, AirPort Utility, Utilitaire AirPort,
+       App Store, AppleScript Utility, Utilitaire AppleScript, Apple Diagnostics, Diagnostic Apple, Archive Utility,
+       Utilitaire d’archive, Audio MIDI Setup, Configuration audio et MIDI, Automator, Automator Installer,
+       Programme d’installation d’Automator, Books, Livres, Bluetooth File Exchange, Échange de fichiers Bluetooth,
+       Bluetooth Setup Assistant, Assistant réglages Bluetooth, Calculator, Calculatrice, Calendar, Calendrier,
+       Certificate Assistant, Assistant de certification, Chess, Échecs, Clock, Horloge, ColorSync Utility,
+       Utilitaire ColorSync, Console, Contacts, Control Center, Centre de contrôle, Desk View, Dictionary, Dictionnaire,
+       Digital Color Meter, Colorimètre numérique, Directory Utility, Utilitaire d’annuaire, Disk Utility,
+       Utilitaire de disque, Display Calibrator, Étalonnage de moniteur, DVD Player, Lecteur DVD, Erase Assistant,
+       Assistant d’effacement, FaceTime, Feedback Assistant, Assistant d’évaluation, Find My, Localiser, Finder,
+       Folder Actions Setup, Configuration des actions de dossier, Font Book, Livre des polices, Freeform, Games, Jeux,
+       Game Center, Grapher, Home, Maison, iCloud, iCloud+, iCloud Drive, Image Capture, Transfert d’images,
+       Image Playground, iPhone Mirroring, Recopie de l’iPhone, Journal, Keychain Access, Trousseaux d’accès,
+       Language Chooser, Sélecteur de langue, Live Captions, Sous-titres en direct, Live Speech, Magnifier, Loupe,
+       Mail, Maps, Plans, Memory Slot Utility, Utilitaire de logement de mémoire, Expansion Slot Utility,
+       Utilitaire de logement d’extension, Messages, Migration Assistant, Assistant migration, Mission Control, Music,
+       Musique, News, Notes, Notification Center, Centre de notifications, Passwords, Mots de passe, Phone, Téléphone,
+       Photo Booth, Photos, Podcasts, Preview, Aperçu, Print Center, Centre d’impression, QuickTime Player, Reminders,
+       Rappels, Screen Sharing, Partage d’écran, Screen Time, Temps d’écran, Screenshot, Capture d’écran, Script Editor,
+       Éditeur de script, Script Menu, Menu des scripts, Setup Assistant, Assistant réglages, Shortcuts, Raccourcis,
+       Siri, Software Update, Mise à jour de logiciels, Spotlight, Stickies, Aide-mémoire, Stocks, Bourse,
+       Summary Service, Service de résumé, System Information, Informations système, System Settings,
+       Réglages Système, System Preferences, Préférences Système, Terminal, TextEdit, Ticket Viewer,
+       Visualiseur de ticket, Time Machine, Tips, Astuces, TV, Universal Control, Commande universelle, VoiceOver,
+       VoiceOver Utility, Utilitaire VoiceOver, Voice Memos, Dictaphone, Wallpaper, Fond d’écran, Weather, Météo,
+       Wireless Diagnostics, Diagnostics sans fil, Installer, Programme d’installation, Accessibility Reader,
+       Lecteur d’accessibilité, Recents, Récents, Computer, Ordinateur, Network, Réseau, AirDrop, Apps, Family,
+       Paired Devices, Appareils jumelés, AVB Configuration, Configuration AVB, Coverage Information,
+       Informations sur la couverture, Dictation, Dictée vocale, Pro Display Calibrator, Étalonnage du Pro Display,
+       Recognize Music, Identifier la musique, Web Page Creation, Création de page web, Spoken Content,
+       Énonciation du système, Accessibility Tutorial, Tutoriel d’accessibilité, Profile Installer,
+       Programme d’installation de profil, SmartCard Pairing, Jumelage de la SmartCard, Conflict Resolver,
+       Résolution des conflits, Dial Assistant, Aide Cadran, Rosetta 2 Updater, Programme de mise à jour Rosetta 2,
+       Enhanced Logging, Journalisation avancée, Speech Downloader, Programme de téléchargement de parole,
+       iOS App Installer, Programme d’installation d’apps iOS, Installation in Progress, Installation en cours,
+       Virtual Machine Accessories, Accessoires de machine virtuelle, Install Command Line Developer Tools,
+       Calibration Assistant, Medical Imaging Calibrator, Batteries, Pass Viewer, PassViewer, Remote Desktop Message,
+       Problem Reporter, Diagnostics Reporter, Captive Network Assistant, Keychain Circle Notification,
+       Dwell Control, Assistive Control, ParentalControls, Quick Look Simulator, WidgetKit Simulator, open,
+       Coverage Details, VoiceOver Quickstart, Présentation de VoiceOver, Watch Face Help, System Speech,
+       Build Web Page, Install in Progress, Music Recognition, Boot Camp Assistant, Assistant Boot Camp,
+       AirPort Base Station Agent, Agent de la borne d’accès AirPort, WindowManagerShowDesktopEducation,
+       # Helpers and agents of the system, under their bundle name.
+       ABAssistantService, AccessibilityUIServer, AccessibilityVisualsAgent, AddPrinter, AddressBookManager,
+       AddressBookSourceSync, AddressBookSync, AddressBookUrlForwarder, AinuIM, AirDropUI, AirPlayUIAgent,
+       AirScanLegacyDiscovery, AirScanScanner, AMSEngagementViewService, AOSAlertManager, AOSHeartbeat, AOSPushRelay,
+       AOSUIPrefPaneLauncher, AppleMobileDeviceHelper, AppleMobileSync, AppSSOAgent, AquaAppearanceHelper, ARDAgent,
+       AskPermissionUI, AuthKitUIMacService, AuthorizationPromptService, AutoFillPanelService, AutomationModeUI,
+       Automator Application Stub, AXVisualSupportAgent, BackgroundTaskManagementAgent, BluetoothUIServer,
+       BluetoothUIService, CalendarFileHandler, CharacterPalette, ChineseTextConverterService, CIMFindInputCodeTool,
+       CinematicFramingOnboardingUI, ClassroomAppLockHelper, ClassroomStudentMenuExtra, Cocoa-AppleScript Applet,
+       ContinuityCaptureOnboardingUI, ControlStrip, CoreLocationAgent, CoreServicesUIAgent, Database Events, DFRHUD,
+       DiscHelper, DiskImageMounter, DiskImages UI Agent, Dock, Droplet with Settable Properties, eaptlstrust,
+       EmojiFunctionRowIM, EscrowSecurityAlert, FamilyExtensionHost, FeedbackRemoteView, FileProvider-Feedback,
+       FindMyMacMessenger, FolderActionsDispatcher, FollowUpUI, FontRegistryUIAgent, GameOverlayUI, iCloudUserNotificationsd,
+       identityservicesd, IDSRemoteURLConnectionAgent, Image Events, imagent, IMAutomaticHistoryDeletionAgent,
+       IMTransferAgent, Installer Progress, IOUIAgent, JapaneseIM-KanaTyping, JapaneseIM-RomajiTyping, JavaLauncher,
+       KerberosMenuExtra, KeyboardAccessAgent, KeyboardSetupAssistant, KoreanIM, LaunchPolicyAlertAgent,
+       LinkedNotesUIService, loginwindow, MakePDF, ManagedClient, MDMMigrationTrampoline, MediaRemoteUI,
+       MediaRemoteUIService, MenuBarAgent, MobileDeviceUpdater, MRT, MTLReplayer, NetAuthAgent, NowPlayingTouchUI,
+       OBEXAgent, OSDUIHelper, PeopleMessageService, PIPAgent, PlatformSSOUIAgent, PluginIM, PowerChime, PressAndHold,
+       PreviewShell, PreviewShellMac, privatecloudcomputed, qlmanage, quicklookd, QuickLookUIHelper, RapportUIAgent, rcd,
+       Recursive File Processing Droplet, Recursive Image File Processing Droplet, RegisterPluginIMApp,
+       screencaptureui, ScreenReaderUIServer, ScreenSaverEngine, ScriptMonitor, SCIM, SettingsPlaceholder,
+       ShortcutDroplet, Shortcuts Events, ShortcutsActions, sociallayerd, SoftwareUpdateNotificationManager,
+       SpacesTouchBarAgent, SpeechRecognitionServer, SSMenuAgent, StageManagerOnboarding, STMUIHelper, storeuid,
+       syncuid, SyncServer, System Events, SystemIntents, SystemUIServer, TamilIM, TCIM, TextInputMenuAgent,
+       TextInputSwitcher, ThermalTrap, TMHelperAgent, TrackpadIM, TransliterationIM, TYIM, UASharedPasteboardProgressUI,
+       UIKitSystem, universalAccessAuthWarn, UniversalAccessControl, UnmountAssistantAgent, UserNotificationCenter,
+       VietnameseIM, WidgetRenderer_Activities, WiFiAgent, WindowManager, Wish, WorkoutAlert-Mac, XProtect,
+       50onPaletteServer]
+  - system: ios
+    product: ios
+    names:
+      # In English, French, Spanish and Portuguese.
+      [App Store, Books, Livres, Calculator, Calculatrice, Calculadora, Calendar, Calendrier, Calendario, Calendário,
+       Camera, Caméra, Appareil photo, Cámara, Câmara, Clock, Horloge, Reloj, Relógio, Compass, Boussole, Brújula,
+       Bússola, Contacts, Contactos, Contatos, FaceTime, Files, Fichiers, Archivos, Arquivos, Find My, Localiser,
+       Encontrar, Buscar, Fitness, Freeform, Games, Jeux, Juegos, Jogos, Health, Santé, Salud, Saúde, Home, Maison, Casa,
+       iTunes Store, Journal, Magnifier, Loupe, Lupa, Mail, Maps, Plans, Mapas, Measure, Mesures, Medidas, Messages,
+       Mensajes, Mensagens, Music, Musique, Música, News, Notes, Notas, Passwords, Mots de passe, Contraseñas, Senhas,
+       Phone, Téléphone, Teléfono, Telefone, Photo Booth, Photos, Fotos, Podcasts, Preview, Aperçu, Reminders, Rappels,
+       Recordatorios, Lembretes, Safari, Settings, Réglages, Ajustes, Shortcuts, Raccourcis, Atajos, Atalhos, Stocks,
+       Bourse, Bolsa, Tips, Astuces, Consejos, Dicas, Translate, Traduire, Traducir, Traduzir, TV, Voice Memos,
+       Dictaphone, Notas de Voz, Gravador, Wallet, Cartes, Watch, Weather, Météo, Tiempo, Tempo,
+       # Wallpaper collections, reported as applications.
+       Astronomy, Astronomie, Astronomía, Astronomia, Colour, Color, Couleur, Cor, Emoji, Kaleidoscope, Kaléidoscope,
+       Caleidoscopio, Caleidoscópio, Pride, Unity, Unité, Unidad, Weather Wallpaper, Fond d’écran Météo]

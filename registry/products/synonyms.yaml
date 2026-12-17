@@ -104,3 +104,28 @@ synonyms:
     also: [FortiClient SSL VPN client]
     cpe: ["fortinet:forticlient_sslvpn_client"]
     note: "The former standalone SSL VPN client (Linux, versions 4.x), not FortiClient VPN."
+  - product: netskope
+    also: [Netskope Client]
+  - product: vnc_server
+    also: [RealVNC Server, VNC Server]
+  - product: cortex_xdr_agent
+    also: [Cortex XDR]
+  - product: drive
+    also: [Google Drive]
+  - product: system_update
+    also: [Lenovo System Update]
+  - product: mysql_connector_odbc
+    also: [MySQL Connector/ODBC]
+  - product: fusioninventory
+    also: [FusionInventory Agent]
+  - product: power_pdf
+    also: [Kofax Power PDF, Kofax Power PDF Advanced, Kofax Power PDF Standard]
+    note: "Kofax became Tungsten Automation in 2024."
+  - product: pdfsam_basic
+    also: [PDF Split and Merge Basic]
+  - product: withsecure_client_security
+    also: [WithSecure Client Security Premium, WithSecureTM Client Security Premium]
+  - product: bruno
+    also: [Bruno]
+  - product: withsecure_elements_endpoint_protection
+    also: [WithSecure Elements Agent, WithSecureTM Elements Agent]

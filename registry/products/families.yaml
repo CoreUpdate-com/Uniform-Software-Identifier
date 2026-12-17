@@ -6,6 +6,8 @@
 # display name once its version, architecture and language have been removed,
 # in lowercase. "version: keep" means the entry carries the version of the
 # product; "drop" means its own version says nothing about the product's.
+# "systems" limits a rule to the inventories of those systems: "Photos" is
+# Microsoft Photos on Windows, and a part of the system on macOS and iOS.
 #
 # Only public product names appear here.
 
@@ -82,3 +84,217 @@ families:
   - match: '^zscaler$'
     product: client_connector
     version: keep
+  # Components of Acrobat and Reader installed next to them.
+  - match: '^adobeacrobatdccoreapp$'
+    product: acrobat_dc
+    version: drop
+  - match: '^adobeacrobatreadercoreapp$|^asian language and spelling dictionaries support for adobe acrobat reader'
+    product: acrobat_reader_dc
+    version: drop
+  # The Windows SDK installs one entry per part.
+  - match: '^(universal crt |winrt intellisense|windows sdk |windows app certification kit|windows (mobile|iot|desktop|team) extension sdk|universal general midi dls extension sdk|winappdeploy$|msi development tools$|application verifier |kits configuration installer$)'
+    product: windows_sdk
+    version: drop
+  # Visual Studio installs one entry per package.
+  - match: '^(vs_[a-z0-9_]+|icecap_collection_[a-z0-9]+|intellitraceprofilerproxy|diagnosticshub_collectionservice|vs script debugging common|vcpp_crt\.redist\.clickonce|microsoft visual studio (setup configuration|setup wmi provider|installer))$'
+    product: visual_studio
+    version: drop
+  - match: '^(ssms post install tasks$|visual studio \d{4} isolated shell for ssms)'
+    product: sql_server_management_studio
+    version: drop
+  - match: '^microsoft \.net - windows server hosting'
+    product: dotnet
+    version: keep
+  - match: '^microsoft \.net standard targeting pack|^microsoft\.net(core)?\.(app|runtime)\.'
+    product: dotnet
+    version: drop
+  - match: '^clickonce bootstrapper package for microsoft \.net framework'
+    product: dotnet_framework
+    version: drop
+  - match: '^microsoft office (starter|. d.marrer en un clic .) 2010'
+    product: microsoft_office
+    version: keep
+  # Applications of Windows, under their display name.
+  - match: '^(photos|foto)$'
+    product: microsoft_photos
+    version: keep
+    systems: [windows]
+  - match: '^copilot$'
+    product: microsoft_copilot
+    version: keep
+    systems: [windows]
+  - match: '^microsoft\.windowscommunicationsapps$'
+    product: mail_and_calendar
+    version: keep
+    systems: [windows]
+  - match: '^(windows pc health check|pc health check|contr.le d.int.grit. du pc windows)$'
+    product: windows_pc_health_check
+    version: keep
+  # Parts of Citrix Workspace app, and of products that work with it.
+  - match: '^(self-service plug-in|appprotection)$'
+    product: workspace_app
+    version: drop
+    systems: [windows]
+  - match: '^citrix secure access endpoint analysis'
+    product: endpoint_analysis_client
+    version: keep
+  - match: '^devicetrust ica client extension'
+    product: devicetrust_client_extension
+    version: keep
+  # Modules of Cisco Secure Client, numbered like it.
+  - match: '^cisco secure client - |^cisco anyconnect diagnostics and reporting tool'
+    product: secure_client
+    version: keep
+  - match: '^pulse (secure setup client|application launcher)$|^pulsesecurereactapppkg$'
+    product: pulse_secure_desktop_client
+    version: drop
+  - match: '^dell supportassist remediation'
+    product: supportassist
+    version: drop
+  - match: '^dell trusted device'
+    product: trusted_device_agent
+    version: keep
+  - match: '^nvidia (pilote graphique|graphics driver)$'
+    product: gpu_display_driver
+    version: keep
+  - match: '^thinkpad usb ethernet adapter driver'
+    product: thinkpad_usb_3.0_ethernet_adapter_driver
+    version: keep
+  - match: '^harfanglabhurukaishellextension$'
+    product: harfanglab_agent
+    version: drop
+  - match: '^clickshare (app-based conferencing drivers|extended desktop driver)|^clickshare desktop app machine-wide installer'
+    product: clickshare_desktop_app
+    version: drop
+  # SAP BusinessObjects BI platform installs one entry per technical component.
+  - match: '^(connectivity|platform|webi|olap|boe)\.'
+    product: businessobjects_business_intelligence_platform
+    version: drop
+  - match: '^microsoft \.net framework cumulative intellisense pack'
+    product: dotnet_framework
+    version: drop
+  - match: '^microsoft help viewer'
+    product: visual_studio
+    version: drop
+  # Notification clients of Acrobat and Reader.
+  - match: '^acrobatnotificationclient$'
+    product: acrobat_dc
+    version: drop
+  - match: '^readernotificationclient$'
+    product: acrobat_reader_dc
+    version: drop
+  - match: '^adobe pdf ifilter'
+    product: pdf_ifilter
+    version: keep
+  # Trellix Endpoint Security (formerly McAfee) installs one entry per module, with translated names.
+  - match: '^(plate-forme|pr.vention contre les menaces|protection adaptative? contre les menaces|pare-feu|contr.le web) trellix endpoint security|^trellix endpoint security (platform|threat prevention|adaptive threat protection|firewall|web control)'
+    product: endpoint_security_agent
+    version: keep
+  - match: '^trellix data exchange layer'
+    product: data_exchange_layer
+    version: keep
+  - match: '^cisco anyconnect start before login module'
+    product: anyconnect_vpn_client_start_before_login_components
+    version: keep
+  - match: '^zoom vdi'
+    product: zoom_vdi_universal_plugin
+    version: keep
+  - match: '^dell command \| monitor'
+    product: command___monitor
+    version: keep
+  - match: '^intel driver (&|and) support assistant'
+    product: driver___support_assistant
+    version: keep
+  - match: '^intel wireless bluetooth'
+    product: wireless_bluetooth_drivers
+    version: keep
+  - match: '^amd software'
+    product: radeon_software
+    version: keep
+  - match: '^ivanti epm '
+    product: endpoint_manager
+    version: drop
+  - match: '^fortinac persistent agent'
+    product: fortinac
+    version: drop
+  - match: '^eclipse temurin (jdk|jre) with hotspot'
+    product: temurin
+    version: keep
+  - match: '^mesh agent$'
+    product: meshcentral
+    version: drop
+  - match: '^bomgar '
+    product: remote_support
+    version: drop
+  - match: '^waptsetup$|^wapt agent'
+    product: wapt
+    version: keep
+  # Helpers and daemons that macOS applications install next to them, under their bundle name.
+  - match: '^(officelicensinghelper|microsoft update assistant)$'
+    product: microsoft_office
+    version: drop
+    systems: [macos]
+  - match: '^microsoft outlook$'
+    product: outlook
+    version: keep
+    systems: [macos]
+  - match: '^(intunemdmagent|intunemdmdaemon)$'
+    product: intune_company_portal
+    version: drop
+    systems: [macos]
+  - match: '^(company portal|portail d.entreprise)$'
+    product: intune_company_portal
+    version: keep
+    systems: [macos]
+  - match: '^(onedriveupdaterdaemon|syncreporter|standaloneupdater|standaloneupdaterdaemon)$'
+    product: onedrive
+    version: drop
+    systems: [macos]
+  - match: '^edgeupdater$'
+    product: edge
+    version: drop
+    systems: [macos]
+  - match: '^microsoft defender( helper| - tracer)?$|^com\.microsoft\.dlp\.'
+    product: defender_for_endpoint
+    version: drop
+    systems: [macos]
+  - match: '^(sentinelone extensions|sentineld|sentineld_guard|sentineld_helper|sentineld_shell|sentinel_helper|sentinelappvulnerability)$'
+    product: sentinelone_agent
+    version: drop
+    systems: [macos]
+  - match: '^(us\.zoom\.zoomdaemon|zoomupdater|zoomautoupdater|zoomclips)$'
+    product: zoom
+    version: drop
+    systems: [macos]
+  - match: '^(com\.fortinet\.forticlient\..*|fctlauncher|fctservctl2|forticlientuninstaller|forticlientnetwork|fctdnsd|vpnctl2|ftgdagent|fctctld|fmon2|fssoagent_launchagent|fssoagent_launchdaemon|ztnafw|ztagent)$'
+    product: forticlient
+    version: drop
+    systems: [macos]
+  - match: '^(acrobat update helper|com\.adobe\.armdc\..*)$'
+    product: adobe_refresh_manager
+    version: drop
+    systems: [macos]
+  - match: '^(adobe_licensing_helper|adobeipcbroker|adobe desktop service|cclibrary)$'
+    product: creative_cloud
+    version: drop
+    systems: [macos]
+  - match: '^(uninstall aws vpn client|aws-client-vpn-daemon)$'
+    product: aws_vpn_client
+    version: drop
+    systems: [macos]
+  - match: '^com\.docker\.'
+    product: docker_desktop
+    version: drop
+    systems: [macos]
+  - match: '^(instruments|accessibility inspector|filemerge|create ml)$'
+    product: xcode
+    version: drop
+    systems: [macos]
+  - match: '^iterm$'
+    product: iterm2
+    version: keep
+    systems: [macos]
+  - match: '^idle$'
+    product: python
+    version: drop
+    systems: [macos]

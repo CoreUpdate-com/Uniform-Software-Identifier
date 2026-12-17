@@ -1,0 +1,65 @@
+# Listed products: software no source lists (not in NVD, not in winget), declared here
+# so that inventories can name it. Reviewed decisions, public facts only: a product
+# sold or published under this name, never a name seen only in one organisation.
+#
+#   product  its name, for ever (the same rules as every product name)
+#   vendor   the publisher, in lowercase
+#   names    the names it is installed under; the first one is its label
+#
+# The agent a security platform installs on endpoints is a product of its own,
+# named "<publisher>_agent": it is not the platform (the console, the cloud
+# service), whose advisories are distinct.
+#
+# When a source lists the product later, its entry is kept and these names join it.
+
+products:
+  # Microsoft agents and platform pieces, installed by Intune, Windows Autopatch and Purview.
+  - product: device_inventory_agent
+    vendor: microsoft
+    names: [Microsoft Device Inventory Agent]
+  - product: windows_autopatch_client_broker
+    vendor: microsoft
+    names: [Windows Autopatch Client Broker]
+  - product: azure_information_protection
+    vendor: microsoft
+    names: [Microsoft Azure Information Protection, Azure Information Protection]
+  - product: policy_platform
+    vendor: microsoft
+    names: [Microsoft Policy Platform]
+  - product: search_in_bing
+    vendor: microsoft
+    names: [Microsoft Search in Bing]
+  - product: windows_11_installation_assistant
+    vendor: microsoft
+    names: [Windows 11 Installation Assistant, Assistant d'installation de Windows 11, "Assistant d’installation de Windows 11"]
+  # Security and fleet management agents.
+  - product: sentinelone_agent
+    vendor: sentinelone
+    names: [SentinelOne Agent, Sentinel Agent]
+  - product: harfanglab_agent
+    vendor: harfanglab
+    names: [HarfangLab Agent, HarfangLab Hurukai agent, Hurukai agent]
+  - product: nexthink_collector
+    vendor: nexthink
+    names: [Nexthink Collector]
+  - product: cyberwatch_agent
+    vendor: cyberwatch
+    names: [Cyberwatch Agent, CyberwatchAgent]
+  # Other publishers.
+  - product: adobe_refresh_manager
+    vendor: adobe
+    names: [Adobe Refresh Manager]
+  # The application of the ClickShare meeting room system; the devices are hardware models.
+  - product: clickshare_desktop_app
+    vendor: barco
+    names: [ClickShare Desktop App, ClickShare App, ClickShare]
+  - product: logi_download_assistant
+    vendor: logitech
+    names: [Logi Download Assistant]
+  # Apple applications sold on their own, updated apart from the system.
+  - product: keynote
+    vendor: apple
+    names: [Keynote, Apple Keynote]
+  - product: pages
+    vendor: apple
+    names: [Pages, Apple Pages]

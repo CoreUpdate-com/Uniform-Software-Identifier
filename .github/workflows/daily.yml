@@ -106,8 +106,16 @@ jobs:
         uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa  # v3
         with:
           path: out/site
+      # GitHub sometimes does not find the artifact it has just stored (16 December 2026:
+      # "No artifacts named github-pages"): a second attempt, a minute later, before failing.
       - if: steps.size.outputs.ok == 'true'
         id: deploy
+        continue-on-error: true
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e  # v4
+      - if: steps.size.outputs.ok == 'true' && steps.deploy.outcome == 'failure'
+        run: sleep 60
+      - if: steps.size.outputs.ok == 'true' && steps.deploy.outcome == 'failure'
+        id: deploy_again
         uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e  # v4
       - name: Summary
         if: always()
@@ -170,4 +178,4 @@ jobs:
           curl -fsS --retry 3 -o /dev/null "$HEARTBEAT_URL" || echo "::warning::heartbeat not delivered"
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_again.outputs.page_url }}

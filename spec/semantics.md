@@ -178,6 +178,17 @@ known by a display name, an appliance) only exists at this level and depends on
 the registry. Until the registry has an entry the answer is "no identifier
 yet", never a guess.
 
+- **Components and built-in applications.** An entry that is a part of a
+  product (a module, a helper, a language pack) is named with that product,
+  without its own version unless the product's: the registry says which
+  (`registry/products/families.yaml`). An application a system ships with and
+  updates (Siri, Finder, Contacts on macOS, Safari on iOS) is a part of the
+  system: `usi:-:-:-:macos:15.5` (`registry/products/builtin.yaml`).
+- **Not enough to name.** A display name alone does not identify a store
+  application on iOS or Android ("Chrome" on iOS is not Chrome for desktops):
+  without the store identifier (bundle ID, application ID) the answer is "no
+  identifier yet".
+
 ## 6. Qualifiers
 
 Qualifiers describe an observation. They are not identity: identity is the

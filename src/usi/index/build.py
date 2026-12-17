@@ -328,6 +328,7 @@ def reviewed_names(registry_root: Path | None = None) -> set[str]:
     names |= {rule["product"] for rule in load("families.yaml").get("families") or ()}
     names |= _component_slugs({}) | {s for rules in _components(registry_root or ROOT / "registry").values() for s in _component_slugs(rules)}
     names |= {entry["to"] for entry in renamed(registry_root)}
+    names |= {entry["product"] for entry in load("listed.yaml").get("products") or ()}
     return names
 
 
@@ -458,6 +459,43 @@ def _branch_names(db: sqlite3.Connection) -> None:
             branch_key = key + naming.compact(label)
             db.execute("DELETE FROM product_alias WHERE kind = 'name' AND key = ?", (branch_key,))
             db.execute("INSERT INTO product_alias (kind, key, slug, namespace, basis) VALUES ('name', ?, ?, '', ?)", (branch_key, slug, f"branch {label} of {parent}"))
+    db.commit()
+
+
+def _listed(registry_root: Path) -> list[dict]:
+    path = registry_root / "products" / "listed.yaml"
+    return (yaml.safe_load(path.read_text(encoding="utf-8")) or {}).get("products") or [] if path.exists() else []
+
+
+def _store_listed(db: sqlite3.Connection, registry_root: Path, log) -> None:
+    """Create the products no source lists (registry/products/listed.yaml). Before the
+    winget packages are linked, so that a package of the same name joins the product.
+    A product a source lists since keeps its entry."""
+    made = 0
+    for entry in _listed(registry_root):
+        slug = entry["product"]
+        row = db.execute("SELECT vendor FROM product WHERE slug = ? AND namespace = ''", (slug,)).fetchone()
+        if row is None:
+            db.execute("INSERT INTO product (slug, namespace, class, label, vendor, cpe_product, names) VALUES (?, '', ?, ?, ?, ?, 1)",
+                       (slug, entry.get("part", "a"), entry["names"][0].lower(), entry["vendor"], slug))
+            made += 1
+        elif (row[0] or "").lower() != entry["vendor"]:
+            log(f"  listed: {slug!r} is already the name of a product of {row[0]}, entry skipped")
+    db.commit()
+    log(f"  listed: {made} products created, {len(_listed(registry_root))} listed")
+
+
+def _listed_names(db: sqlite3.Connection, registry_root: Path) -> None:
+    """The names of the listed products lead to them: a reviewed decision, over the automatic links."""
+    for entry in _listed(registry_root):
+        slug = entry["product"]
+        row = db.execute("SELECT vendor FROM product WHERE slug = ? AND namespace = ''", (slug,)).fetchone()
+        if row is None or (row[0] or "").lower() != entry["vendor"]:
+            continue
+        keys = {naming.compact(name) for name in entry["names"]} | {naming.compact(slug)}
+        db.executemany("DELETE FROM product_alias WHERE kind = 'name' AND key = ? AND namespace = ''", [(key,) for key in keys])
+        db.executemany("INSERT INTO product_alias (kind, key, slug, namespace, basis) VALUES ('name', ?, ?, '', 'reviewed decision: listed product')",
+                       [(key, slug) for key in keys])
     db.commit()
 
 
@@ -815,8 +853,10 @@ def sync(db_path: Path = DEFAULT_DB, cache: Path = DEFAULT_CACHE, only=ALL, nvd_
         if "nvd" in only or "winget" in only or "names" in only:
             def names() -> None:
                 _store_branches(db, root, log)
+                _store_listed(db, root, log)
                 _link_names(db, log, today)
                 _component_names(db, root)
+                _listed_names(db, root)
                 _store_synonyms(db, root, log)
                 _branch_names(db)
             step("product names", names, source=False)
